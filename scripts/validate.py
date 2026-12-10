@@ -1,12 +1,13 @@
 """Runner script to validate generated FHIR JSON bundles."""
 import argparse
-import glob
 import json
 import os
+from pathlib import Path
 import sys
 
-if "." not in sys.path:
-    sys.path.insert(0, ".")
+REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
 
 from src.fhir_validator import validate_fhir_bundle
 
@@ -18,9 +19,16 @@ def main():
 
     files = []
     if os.path.isdir(args.input):
-        files = sorted(glob.glob(os.path.join(args.input, "*.json")))
-    else:
+        files = sorted(
+            os.path.join(args.input, fn)
+            for fn in os.listdir(args.input)
+            if fn.lower().endswith(".json") and os.path.isfile(os.path.join(args.input, fn))
+        )
+    elif os.path.isfile(args.input):
         files = [args.input]
+    else:
+        print(f"Input path does not exist: {args.input}", file=sys.stderr)
+        sys.exit(1)
 
     if not files:
         print(f"No JSON files found in {args.input}", file=sys.stderr)
@@ -31,7 +39,7 @@ def main():
 
     for f_path in files:
         try:
-            with open(f_path, "r", encoding="utf-8") as f:
+            with open(f_path, "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
             res = validate_fhir_bundle(data)
             status_str = "VALID" if res["is_valid"] else "INVALID"

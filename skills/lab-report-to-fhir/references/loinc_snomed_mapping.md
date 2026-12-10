@@ -8,9 +8,9 @@ This reference document defines standard Logical Observation Identifiers Names a
 
 | Panel / Diagnostic Test | LOINC Code | LOINC Long Name | HL7 FHIR Category |
 | :--- | :--- | :--- | :--- |
-| Multi-Cancer Early Detection (MCED) | `94076-7` | Cancer signal methylation analysis in cell-free DNA panel | `LAB` / `GE` |
-| Circulating Tumor DNA Liquid Biopsy | `94078-3` | Circulating tumor DNA methylation and somatic mutation analysis panel | `LAB` / `GE` |
-| Hereditary Cancer Multi-Gene NGS | `79207-7` | Hereditary cancer predisposition panel Next generation sequencing | `GE` |
+| Multi-Cancer Early Detection (MCED) | `94076-7` | Cancer signal methylation analysis in cell-free DNA panel | `LAB` (`GE` optional) |
+| Circulating Tumor DNA Liquid Biopsy | `94078-3` | Circulating tumor DNA methylation and somatic mutation analysis panel | `LAB` (`GE` optional) |
+| Hereditary Cancer Multi-Gene NGS | `79207-7` | Hereditary cancer predisposition panel Next generation sequencing | `LAB` (`GE` optional) |
 | Prostate Health Index (phi) Panel | `72305-6` | Prostate Health Index and PSA sub-fractions panel | `LAB` |
 | Comprehensive Metabolic Panel (CMP) | `24323-8` | Comprehensive metabolic 2000 panel - Serum or Plasma | `LAB` |
 | Complete Blood Count with Diff | `57021-8` | CBC W Auto Differential panel - Blood | `LAB` |
@@ -28,6 +28,7 @@ This reference document defines standard Logical Observation Identifiers Names a
 | Predicted Cancer Signal Origin 2 | `94077-5` | `http://loinc.org` | N/A | `valueString` / `component` |
 | Septin 9 (SEPT9) DNA Methylation | `77983-5` | `http://loinc.org` | N/A | `valueString` / `valueCodeableConcept` |
 | Somatic Variant Analysis (KRAS, TP53, BRAF) | `48018-6` | `http://loinc.org` | N/A | `valueString` |
+| Microsatellite Instability (MSI) | `81695-9` | `http://loinc.org` | N/A | `valueString` |
 
 ### Prostate Health & Immunoassays
 | Analyte / Finding | LOINC Code | System | Units (UCUM) | Value Type |
@@ -47,6 +48,8 @@ This reference document defines standard Logical Observation Identifiers Names a
 | TP53 Full Sequence & Deletion/Duplication | `69548-6` | `http://loinc.org` | NGS | `valueString` |
 | CHEK2 Full Sequence & Deletion/Duplication | `69548-6` | `http://loinc.org` | NGS | `valueString` |
 | CDH1 Full Sequence & Deletion/Duplication | `69548-6` | `http://loinc.org` | NGS | `valueString` |
+| ATM Full Sequence & Deletion/Duplication | `69548-6` | `http://loinc.org` | NGS | `valueString` |
+| MLH1 Full Sequence & Deletion/Duplication | `69548-6` | `http://loinc.org` | NGS | `valueString` |
 
 ---
 

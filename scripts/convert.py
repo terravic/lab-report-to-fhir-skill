@@ -1,9 +1,11 @@
 """Runner script for lab report to FHIR conversion."""
+from pathlib import Path
 import sys
 
-# Ensure repository root is in python path
-if "." not in sys.path:
-    sys.path.insert(0, ".")
+# Ensure repository root is in python path regardless of current working directory
+REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
 
 from src.cli import main
 

@@ -16,6 +16,19 @@ def clean_extracted_text(text: str) -> str:
     if not text:
         return ""
     
+    # Normalize common PDF typographic ligatures
+    ligature_mapping = {
+        '\ufb00': 'ff',
+        '\ufb01': 'fi',
+        '\ufb02': 'fl',
+        '\ufb03': 'ffi',
+        '\ufb04': 'ffl',
+        '\ufb05': 'ft',
+        '\ufb06': 'st',
+    }
+    for lig, replacement in ligature_mapping.items():
+        text = text.replace(lig, replacement)
+
     # Replace known private-use font encoding glyphs and CID bullet glyphs to standard ASCII/Unicode
     pua_mapping = {
         '\ue092': ':',
@@ -63,7 +76,7 @@ def extract_text_from_pdf(pdf_path: str) -> str:
     Returns:
         Cleaned text string of all pages.
     """
-    if not os.path.exists(pdf_path):
+    if not os.path.isfile(pdf_path):
         raise FileNotFoundError(f"PDF file not found at: {pdf_path}")
         
     extracted_pages = []
@@ -76,14 +89,15 @@ def extract_text_from_pdf(pdf_path: str) -> str:
                 text = page.extract_text(layout=True) or page.extract_text() or ""
                 extracted_pages.append(text)
     except Exception:
-        # Fallback to pypdf
+        # Clear partial pdfplumber pages before falling back to pypdf
+        extracted_pages.clear()
         try:
             import pypdf
             reader = pypdf.PdfReader(pdf_path)
             for page in reader.pages:
                 extracted_pages.append(page.extract_text() or "")
         except Exception as e:
-            raise RuntimeError(f"Failed to extract text from PDF: {str(e)}")
+            raise RuntimeError(f"Failed to extract text from PDF: {str(e)}") from e
             
     full_text = "\n\n--- PAGE BREAK ---\n\n".join(extracted_pages)
     return clean_extracted_text(full_text)
@@ -99,7 +113,7 @@ def extract_structured_pages(pdf_path: str) -> List[Dict[str, Any]]:
     Returns:
         List of dicts containing page_number, raw_text, cleaned_text, and extracted tables.
     """
-    if not os.path.exists(pdf_path):
+    if not os.path.isfile(pdf_path):
         raise FileNotFoundError(f"PDF file not found at: {pdf_path}")
         
     pages_data = []
@@ -117,15 +131,20 @@ def extract_structured_pages(pdf_path: str) -> List[Dict[str, Any]]:
                     "tables": tables
                 })
     except Exception:
-        import pypdf
-        reader = pypdf.PdfReader(pdf_path)
-        for i, page in enumerate(reader.pages):
-            raw_text = page.extract_text() or ""
-            pages_data.append({
-                "page_number": i + 1,
-                "raw_text": raw_text,
-                "cleaned_text": clean_extracted_text(raw_text),
-                "tables": []
-            })
+        # Clear partial pdfplumber pages before falling back to pypdf
+        pages_data.clear()
+        try:
+            import pypdf
+            reader = pypdf.PdfReader(pdf_path)
+            for i, page in enumerate(reader.pages):
+                raw_text = page.extract_text() or ""
+                pages_data.append({
+                    "page_number": i + 1,
+                    "raw_text": raw_text,
+                    "cleaned_text": clean_extracted_text(raw_text),
+                    "tables": []
+                })
+        except Exception as e:
+            raise RuntimeError(f"Failed to extract structured pages from PDF: {str(e)}") from e
             
     return pages_data

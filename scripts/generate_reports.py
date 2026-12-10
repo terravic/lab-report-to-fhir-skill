@@ -1,8 +1,10 @@
 """Runner script to generate synthetic test PDF reports."""
+from pathlib import Path
 import sys
 
-if "." not in sys.path:
-    sys.path.insert(0, ".")
+REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
 
 from src.synthetic_generator import generate_all_synthetic_reports
 

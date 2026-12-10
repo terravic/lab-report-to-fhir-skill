@@ -1,7 +1,13 @@
 """Unit tests for FHIR R4 Bundle and Resource Construction."""
+from pathlib import Path
+import xml.etree.ElementTree as ET
 import pytest
 from src.parser import parse_lab_report_file
-from src.fhir_builder import FHIRBundleBuilder, convert_parsed_data_to_fhir
+from src.fhir_builder import FHIRBundleBuilder, convert_parsed_data_to_fhir, map_panel_loinc
+from src.fhir_validator import validate_fhir_bundle
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+REPORTS_DIR = REPO_ROOT / "reports"
 
 
 @pytest.fixture
@@ -60,6 +66,7 @@ def test_build_bundle_structure(sample_parsed_data):
     assert bundle["resourceType"] == "Bundle"
     assert bundle["type"] == "transaction"
     assert len(bundle["entry"]) >= 5
+    assert all("request" in e for e in bundle["entry"])
 
     res_types = [e["resource"]["resourceType"] for e in bundle["entry"]]
     assert "Patient" in res_types
@@ -68,6 +75,7 @@ def test_build_bundle_structure(sample_parsed_data):
     assert "Specimen" in res_types
     assert "Observation" in res_types
     assert "DiagnosticReport" in res_types
+    assert validate_fhir_bundle(bundle)["is_valid"] is True
 
 
 def test_patient_resource_attributes(sample_parsed_data):
@@ -80,6 +88,7 @@ def test_patient_resource_attributes(sample_parsed_data):
     assert patient["gender"] == "female"
     assert patient["birthDate"] == "1972-05-12"
     assert patient["identifier"][0]["value"] == "MRN-123456"
+    assert patient["identifier"][0]["system"] != "urn:ietf:rfc:3986"
 
 
 def test_diagnostic_report_references(sample_parsed_data):
@@ -90,6 +99,7 @@ def test_diagnostic_report_references(sample_parsed_data):
     obs_entries = [e["resource"] for e in bundle["entry"] if e["resource"]["resourceType"] == "Observation"]
 
     assert diag_entry["status"] == "final"
+    assert diag_entry["issued"] == "2026-08-14T00:00:00Z"
     assert len(diag_entry["result"]) == len(obs_entries)
 
     for r_ref in diag_entry["result"]:
@@ -98,7 +108,7 @@ def test_diagnostic_report_references(sample_parsed_data):
 
 
 def test_organization_and_specimen_fhir_extensions():
-    data = parse_lab_report_file("reports/synthetic_cancer_lab_report.pdf")
+    data = parse_lab_report_file(str(REPORTS_DIR / "synthetic_cancer_lab_report.pdf"))
     builder = FHIRBundleBuilder(data)
     bundle = builder.build_bundle()
 
@@ -117,7 +127,102 @@ def test_organization_and_specimen_fhir_extensions():
     assert spec["collection"]["quantity"]["value"] == 10.0
     assert spec["collection"]["quantity"]["unit"] == "mL"
 
-    # DiagnosticReport narrative
+    # DiagnosticReport narrative and instant
     rep = next(e["resource"] for e in bundle["entry"] if e["resource"]["resourceType"] == "DiagnosticReport")
+    assert rep["issued"] == "2026-08-14T00:00:00Z"
     assert "Recommended Next Steps" in rep["conclusion"]
     assert "Laboratory Director Authorization" in rep["conclusion"]
+
+    # Comma-formatted coverage threshold ">= 20,000x" must parse as 20000.0, not 20.0
+    cov = next(
+        e["resource"] for e in bundle["entry"]
+        if e["resource"]["resourceType"] == "Observation" and e["resource"]["code"]["text"] == "Sequencing Coverage Depth"
+    )
+    assert cov["referenceRange"][0]["low"]["value"] == 20000.0
+
+
+def test_fhir_r4_conformance_edge_cases():
+    edge_data = {
+        "report_title": "PSA & Free <Test> Panel",
+        "patient": {"name": "Madonna", "gender": "female", "patient_id": "MRN-1"},
+        "provider": {"name": "Dr. A & B <MD>"},
+        "facility": {"name": "Lab <One> & Two"},
+        "specimen": {
+            "specimen_id": "SPEC<&>1",
+            "specimen_type": "Serum & Plasma",
+            "collection_date": "2026-08-01",
+            "report_date": "2026-08-02",
+            "volume": "... mL",
+        },
+        "summary_result": {"conclusion": "Value < 0.1 & normal"},
+        "observations": [
+            {
+                "code": "LOCAL",
+                "test_name": "Coverage & Depth",
+                "value": 32500,
+                "value_type": "quantity",
+                "unit": "",
+                "reference_range": ">= 20,000x",
+            },
+            {
+                "code": "LOCAL",
+                "test_name": "Multi-Dot Ref",
+                "value": True,
+                "value_type": "quantity",
+                "reference_range": "< 1.2.3",
+            },
+            {
+                "code": "LOCAL",
+                "test_name": "NonFinite",
+                "value": float("nan"),
+                "value_type": "quantity",
+            },
+        ],
+    }
+
+    bundle = convert_parsed_data_to_fhir(edge_data, bundle_type="batch")
+    assert bundle["type"] == "batch"
+    assert all("request" in e for e in bundle["entry"])
+
+    # Every text.div must be well-formed XHTML
+    for entry in bundle["entry"]:
+        div = entry["resource"].get("text", {}).get("div")
+        if div:
+            ET.fromstring(div)
+
+    patient = next(e["resource"] for e in bundle["entry"] if e["resource"]["resourceType"] == "Patient")
+    assert "given" not in patient["name"][0]  # single-word name omits empty given[]
+
+    obs_by_name = {
+        e["resource"]["code"]["text"]: e["resource"]
+        for e in bundle["entry"]
+        if e["resource"]["resourceType"] == "Observation"
+    }
+    # No empty unit field; >= 20,000x parses to 20000.0
+    assert "unit" not in obs_by_name["Coverage & Depth"]["valueQuantity"]
+    assert obs_by_name["Coverage & Depth"]["referenceRange"][0]["low"] == {"value": 20000.0}
+    # bool and NaN are never emitted as valueQuantity; multi-dot "< 1.2.3" does not crash or misparse
+    assert "valueQuantity" not in obs_by_name["Multi-Dot Ref"]
+    assert "high" not in obs_by_name["Multi-Dot Ref"]["referenceRange"][0]
+    assert "valueQuantity" not in obs_by_name["NonFinite"]
+
+    assert validate_fhir_bundle(bundle)["is_valid"] is True
+
+    # Zero observations omits empty DiagnosticReport.result[]
+    empty_obs_data = dict(edge_data, observations=[])
+    coll_bundle = convert_parsed_data_to_fhir(empty_obs_data, bundle_type="collection")
+    assert all("request" not in e for e in coll_bundle["entry"])
+    dr = next(e["resource"] for e in coll_bundle["entry"] if e["resource"]["resourceType"] == "DiagnosticReport")
+    assert "result" not in dr
+    assert validate_fhir_bundle(coll_bundle)["is_valid"] is True
+
+    # Invalid bundle_type fails closed
+    with pytest.raises(ValueError):
+        FHIRBundleBuilder(edge_data, bundle_type="invalid_type")
+
+
+def test_map_panel_loinc_specificity():
+    assert map_panel_loinc("Prostate Early Detection Panel")["code"] == "72305-6"
+    assert map_panel_loinc("Colorectal Early Detection Screening")["code"] == "94078-3"
+    assert map_panel_loinc("Hereditary Early Detection NGS Panel")["code"] == "79207-7"
+    assert map_panel_loinc("Multi-Cancer Early Detection Screening Report")["code"] == "94076-7"

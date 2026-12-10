@@ -1,13 +1,14 @@
 """
 FHIR Lab Report Visualizer.
 Generates an interactive Web UI Dashboard from an HL7 FHIR R4 Bundle.
-Includes Light/Dark mode toggle, multi-format client-side parser & file upload (PDF, JSON, TXT, CSV),
+Includes Light/Dark mode toggle, client-side FHIR JSON & plain-text file upload (JSON, TXT, CSV),
 specimen chain-of-custody timeline, genomic variant chips, discrete biomarker range gauges,
 actionable clinical recommendations, and synchronized bidirectional FHIR JSON inspection.
 """
 
 import os
 import json
+from pathlib import Path
 import webbrowser
 from typing import Dict, Any, Optional
 
@@ -890,7 +891,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
 
       <button id="btn-theme-toggle" onclick="toggleTheme()">Dark Theme</button>
-      <input type="file" id="file-input" accept=".json,.pdf,.txt,.csv" style="display: none;" onchange="handleFileSelect(event)">
+      <input type="file" id="file-input" accept=".json,.txt,.csv" style="display: none;" onchange="handleFileSelect(event)">
       <button onclick="document.getElementById('file-input').click()">Upload Report</button>
       <button id="btn-download-json" onclick="downloadBundleJson()">Download JSON</button>
       <button id="btn-copy-json" class="btn-primary" onclick="copyActiveJson()">Copy JSON</button>
@@ -901,7 +902,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <main id="main-container">
     
     <div class="drop-overlay" id="drop-overlay">
-      Drop Lab Report File (PDF, JSON, TXT) Here to Process & Inspect
+      Drop FHIR JSON or Plain-Text Lab Report (JSON, TXT, CSV) Here to Inspect
     </div>
 
     <!-- Left: Clinical Dashboard -->
@@ -1065,9 +1066,27 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       setTimeout(() => { toast.style.display = 'none'; }, duration);
     }
 
+    // HTML Escape helper to prevent XSS in innerHTML sinks
+    function escapeHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Safe localStorage wrappers (prevents SecurityError on strict file:// or sandboxed origins)
+    function safeStorageGet(key) {
+      try { return localStorage.getItem(key); } catch (_) { return null; }
+    }
+    function safeStorageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (_) {}
+    }
+
     // Theme Management
     function initTheme() {
-      const savedTheme = localStorage.getItem('fhir_viewer_theme');
+      const savedTheme = safeStorageGet('fhir_viewer_theme');
       if (savedTheme) {
         setTheme(savedTheme);
       } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -1079,7 +1098,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function setTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('fhir_viewer_theme', theme);
+      safeStorageSet('fhir_viewer_theme', theme);
       const btn = document.getElementById('btn-theme-toggle');
       if (btn) {
         btn.textContent = theme === 'dark' ? 'Light Theme' : 'Dark Theme';
@@ -1115,7 +1134,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       );
     }
 
-    // Client-side Heuristic Text / Lab Parser to FHIR R4 Bundle
+    // Normalize common date strings to validated ISO YYYY-MM-DD (returns '' if invalid)
+    function normalizeDateJs(raw) {
+      if (!raw) return '';
+      const s = String(raw).replace(/\(Age\s*\d+\)/i, '').trim().replace(/[.,;]+$/, '');
+      const validYmd = (y, m, d) => {
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) {
+          return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+        return '';
+      };
+      const isoM = s.match(/(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})/);
+      if (isoM) return validYmd(parseInt(isoM[1], 10), parseInt(isoM[2], 10), parseInt(isoM[3], 10));
+      const mdyM = s.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+      if (mdyM) {
+        const a = parseInt(mdyM[1], 10), b = parseInt(mdyM[2], 10), y = parseInt(mdyM[3], 10);
+        return validYmd(y, a, b) || validYmd(y, b, a);
+      }
+      const monMap = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+      const txtM = s.match(/([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})/);
+      if (txtM) {
+        const m = monMap[txtM[1].slice(0, 3).toLowerCase()];
+        if (m) return validYmd(parseInt(txtM[3], 10), m, parseInt(txtM[2], 10));
+      }
+      return '';
+    }
+
+    // Client-side Heuristic Plain-Text Lab Parser to FHIR R4 Bundle
     function parseTextToFhirBundle(rawText, sourceFileName = "Uploaded Report") {
       const genId = () => 'urn:uuid:' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
         const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
@@ -1129,50 +1175,45 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const reportUuid = genId();
 
       // Extract Patient
-      let patName = "Patient Record";
+      let patName = "Unknown Patient";
       let patDob = "";
       let patGender = "unknown";
       let patId = "MRN-" + Math.floor(100000 + Math.random() * 900000);
 
-      const nameMatch = rawText.match(/Name:\s*([A-Za-z\s\.\,\-]+?)(?=\s+(?:Provider|DOB|Sex|Gender|Patient ID|MRN|Specimen|Facility)|$|\n)/i);
+      const nameMatch = rawText.match(/(?:Name|Patient):\s*([^\n:,]+?)(?=\s*,?\s*(?:Provider|DOB|Sex|Gender|Patient ID|MRN|Specimen|Facility)\b|$|\n)/i);
       if (nameMatch && nameMatch[1] && !nameMatch[1].toLowerCase().includes("information")) patName = nameMatch[1].trim();
 
-      const dobMatch = rawText.match(/DOB:\s*([A-Za-z0-9\/\,\s\-\(\)Age]+?)(?=\s+(?:Facility|Sex|Gender|Provider|Location|Collection)|$|\n)/i);
+      const dobMatch = rawText.match(/DOB:\s*([A-Za-z0-9\/\,\s\-\(\)Age]+?)(?=\s*,?\s*(?:Facility|Sex|Gender|Female|Male|Provider|Location|Collection|Patient ID|MRN)\b|$|\n)/i);
       if (dobMatch) {
-        const rawDob = dobMatch[1].replace(/\(Age\s*\d+\)/i, '').trim();
-        patDob = rawDob;
+        patDob = normalizeDateJs(dobMatch[1]);
       }
 
-      const sexMatch = rawText.match(/(?:Sex|Gender):\s*([A-Za-z]+)/i);
+      const sexMatch = rawText.match(/(?:Sex|Gender):\s*([A-Za-z\-]+)/i);
       if (sexMatch) {
-        const s = sexMatch[1].toLowerCase();
-        if (s.startsWith('f')) patGender = 'female';
-        else if (s.startsWith('m')) patGender = 'male';
-        else patGender = 'other';
+        const s = sexMatch[1].toLowerCase().trim();
+        if (s === 'f' || s === 'female') patGender = 'female';
+        else if (s === 'm' || s === 'male') patGender = 'male';
+        else if (s === 'other' || s === 'non-binary') patGender = 'other';
       }
 
       const idMatch = rawText.match(/(?:Patient ID|MRN|Subject ID):\s*([A-Za-z0-9\-]+)/i);
       if (idMatch) patId = idMatch[1].trim();
 
-      // Extract Provider
-      let provName = "Ordering Physician";
-      let provNpi = "1928374650";
-      let provFac = "";
-      const provMatch = rawText.match(/Provider:\s*([A-Za-z\s\.\,\-]+?)(?=\s+(?:Specimen ID|Facility|NPI|Location|DOB|Collection)|$|\n)/i);
-      if (provMatch && provMatch[1] && !provMatch[1].toLowerCase().includes("information")) provName = provMatch[1].trim();
+      // Extract Provider (only include Practitioner if found)
+      let provName = "";
+      let provNpi = "";
+      const provMatch = rawText.match(/Provider:\s*([^\n:]+?)(?=\s*,?\s*(?:Specimen ID|Facility|NPI|Location|DOB|Collection)\b|$|\n)/i);
+      if (provMatch && provMatch[1] && !provMatch[1].toLowerCase().includes("information")) provName = provMatch[1].trim().replace(/,\s*$/, '');
       const npiMatch = rawText.match(/NPI:\s*([0-9]{10})/i);
       if (npiMatch) provNpi = npiMatch[1].trim();
-      const provFacMatch = rawText.match(/Facility:\s*([A-Za-z0-9\s\.\,\-]+?)(?=\s+(?:NPI|Location|Collection)|$|\n)/i);
-      if (provFacMatch) provFac = provFacMatch[1].trim();
 
-      // Extract Testing Laboratory & Governance
-      let facName = "Clinical Reference Diagnostics Laboratory";
-      let cliaId = "00D1234567";
-      let capNum = "8923412";
-      let labDirector = "Dr. Eleanor Hayes, MD, PhD, FCAP";
-      let labAddr = "888 Synthetic Way, CA 90210";
+      // Extract Testing Laboratory & Governance (do not fabricate missing identifiers)
+      let facName = "Clinical Diagnostic Laboratory";
+      let cliaId = "";
+      let capNum = "";
+      let labAddr = "";
 
-      const firstLine = (rawText.split('\n')[0] || '').replace(/\(SYNTHETIC[^\)]*\)/i, '').trim();
+      const firstLine = (rawText.split('\n')[0] || '').replace(/\(SYNTHETIC[^\)]*\)?/i, '').trim();
       if (firstLine && /laboratory|lab|diagnostics|genomics|reference/i.test(firstLine)) {
         facName = firstLine;
       }
@@ -1180,42 +1221,43 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (cliaMatch) cliaId = cliaMatch[1].trim();
       const capMatch = rawText.match(/CAP(?:\s*Accr)?:\s*([0-9]+)/i);
       if (capMatch) capNum = capMatch[1].trim();
-      const dirMatch = rawText.match(/(?:Lab\s+Director|Director):\s*([A-Za-z\s\.\,\-]+?)(?=\s*(?:\(Synthetic\)|Electronic Signature|Date|CLIA|CAP|\||$|\n))/i);
-      if (dirMatch) labDirector = dirMatch[1].trim().replace(/,$/, '');
 
       // Extract Specimen
-      let specType = "Blood / Plasma";
+      let specType = "Biological Specimen";
       let specId = "SPEC-" + Math.floor(10000 + Math.random() * 90000);
-      let collDate = new Date().toISOString().split('T')[0];
-      let recDate = collDate;
-      let repDate = collDate;
-      let specTube = "Cell-Free DNA BCT (10.0 mL)";
+      const todayIso = new Date().toISOString().split('T')[0];
+      let collDate = "";
+      let recDate = "";
+      let repDate = "";
+      let specTube = "";
 
       const specIdMatch = rawText.match(/(?:Specimen ID|Accession #|Sample ID):\s*([A-Za-z0-9\-]+)/i);
       if (specIdMatch) specId = specIdMatch[1].trim();
-      const specTypeMatch = rawText.match(/(?:Specimen Type|Sample Type):\s*([A-Za-z0-9\s\/\-]+?)(?=\s+(?:Collection|Received|Volume|Tube)|$|\n)/i);
-      if (specTypeMatch) specType = specTypeMatch[1].trim();
+      const specTypeMatch = rawText.match(/(?:Specimen Type|Sample Type|Specimen):\s*([A-Za-z0-9\s\/\-]+?)(?=\s*,?\s*(?:ID|Specimen ID|Collection|Collected|Received|Volume|Tube)\b|$|\n)/i);
+      if (specTypeMatch) specType = specTypeMatch[1].trim().replace(/,\s*$/, '');
       const tubeMatch = rawText.match(/Tube:\s*([A-Za-z0-9\s\/\-\(\)\.]+?)(?=\s+(?:Collection|Received|Report)|$|\n)/i);
       if (tubeMatch) specTube = tubeMatch[1].trim();
-      const collMatch = rawText.match(/(?:Collection Date|Collected):\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s+(?:Received|Report Date|DOB)|$|\n)/i);
-      if (collMatch) collDate = collMatch[1].trim();
-      const recMatch = rawText.match(/Received Date:\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s+(?:Report Date|Specimen)|$|\n)/i);
-      if (recMatch) recDate = recMatch[1].trim();
-      const repMatch = rawText.match(/Report Date:\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s+(?:Test|Result|Summary)|$|\n)/i);
-      if (repMatch) repDate = repMatch[1].trim();
+      const collMatch = rawText.match(/(?:Collection Date|Collected):\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s*,?\s*(?:Received|Report Date|DOB)\b|$|\n)/i);
+      if (collMatch) collDate = normalizeDateJs(collMatch[1]);
+      const recMatch = rawText.match(/Received Date:\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s*,?\s*(?:Report Date|Specimen)\b|$|\n)/i);
+      if (recMatch) recDate = normalizeDateJs(recMatch[1]);
+      const repMatch = rawText.match(/Report Date:\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s*,?\s*(?:Test|Result|Summary)\b|$|\n)/i);
+      if (repMatch) repDate = normalizeDateJs(repMatch[1]);
 
       // Extract Summary & Conclusion
       let conclusion = "Laboratory diagnostic panel complete.";
       const summaryMatch = rawText.match(/Test Result Summary[\s\S]+?(?:Result:\s*[^\n]+\n)?([\s\S]+?)(?=Cancer Signal Origin|Clinical Interpretation|Quantitative|Observations|Detailed Genetic Variant|Biomarker Findings|Test Results|Origin 1|Priority|Methodology|Laboratory Observations|$)/i);
-      if (summaryMatch && summaryMatch[1]) conclusion = summaryMatch[1].replace(/\n+/g, ' ').trim();
+      if (summaryMatch && summaryMatch[1]) {
+        conclusion = summaryMatch[1].replace(/\n+/g, ' ').trim();
+      } else {
+        const concMatch = rawText.match(/Conclusion:\s*([\s\S]+?)(?=Recommended Next Steps|Methodology|Limitations|$)/i);
+        if (concMatch && concMatch[1]) conclusion = concMatch[1].replace(/\n+/g, ' ').trim();
+      }
 
-      // Panel Title
+      // Panel Title (specific organ/assay panels before generic early detection)
       let panelTitle = "Laboratory Diagnostic Panel";
       let panelLoinc = "11502-2";
-      if (/early detection|mced|cancer signal/i.test(rawText)) {
-        panelTitle = "Multi-Cancer Early Detection Screening Report";
-        panelLoinc = "94076-7";
-      } else if (/prostate|phi|psa/i.test(rawText)) {
+      if (/prostate|phi|psa/i.test(rawText)) {
         panelTitle = "Prostate Health Index and Early Cancer Biomarker Panel";
         panelLoinc = "72305-6";
       } else if (/colorectal|liquid biopsy|ctdna|sept9/i.test(rawText)) {
@@ -1224,11 +1266,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       } else if (/hereditary|brca|genetic|ngs panel/i.test(rawText)) {
         panelTitle = "Hereditary Cancer Risk 15-Gene NGS Panel";
         panelLoinc = "79207-7";
+      } else if (/early detection|mced|cancer signal/i.test(rawText)) {
+        panelTitle = "Multi-Cancer Early Detection Screening Report";
+        panelLoinc = "94076-7";
       }
 
       // Observations List
       const observations = [];
       const obsUuids = [];
+      const effectiveDate = collDate || repDate || todayIso;
+      const issuedInstant = repDate ? `${repDate}T00:00:00Z` : new Date().toISOString();
 
       // Check Cancer Signal
       if (/Cancer Signal Detected/i.test(rawText) && !/Cancer Signal Not Detected/i.test(rawText)) {
@@ -1240,6 +1287,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           status: "final",
           code: { coding: [{ system: "http://loinc.org", code: "94076-7", display: "Cancer signal methylation analysis in cell-free DNA" }], text: "Cancer Signal Status" },
           subject: { reference: patientUuid },
+          effectiveDateTime: effectiveDate,
           valueString: "Cancer Signal Detected",
           interpretation: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", code: "A", display: "Abnormal" }] }]
         });
@@ -1252,6 +1300,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           status: "final",
           code: { coding: [{ system: "http://loinc.org", code: "94076-7", display: "Cancer signal methylation analysis in cell-free DNA" }], text: "Cancer Signal Status" },
           subject: { reference: patientUuid },
+          effectiveDateTime: effectiveDate,
           valueString: "Cancer Signal Not Detected",
           interpretation: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", code: "N", display: "Normal" }] }]
         });
@@ -1272,6 +1321,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           status: "final",
           code: { coding: [{ system: "http://loinc.org", code: "94077-5", display: `Predicted cancer signal origin ${origNum}` }], text: `Predicted Cancer Signal Origin ${origNum}` },
           subject: { reference: patientUuid },
+          effectiveDateTime: effectiveDate,
           valueString: `${tissue} (${freq})`,
           component: [
             { code: { text: "Tissue" }, valueString: tissue },
@@ -1281,80 +1331,88 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         });
       }
 
-      // Assemble FHIR Bundle
-      const bundle = {
+      // Assemble FHIR R4 Transaction Bundle (with valid request blocks per bdl-3)
+      const patientResource = {
+        resourceType: "Patient",
+        id: patientUuid.replace('urn:uuid:', ''),
+        name: [{ use: "official", text: patName }],
+        gender: patGender,
+        identifier: [{ system: "http://example.org/fhir/sid/mrn", value: patId }]
+      };
+      if (patDob) patientResource.birthDate = patDob;
+
+      const orgResource = {
+        resourceType: "Organization",
+        id: orgUuid.replace('urn:uuid:', ''),
+        name: facName
+      };
+      const orgIdentifiers = [];
+      if (cliaId) orgIdentifiers.push({ system: "urn:oid:2.16.840.1.113883.4.7", value: cliaId });
+      if (capNum) orgIdentifiers.push({ system: "urn:oid:2.16.840.1.113883.4.3.38", value: capNum });
+      if (orgIdentifiers.length > 0) orgResource.identifier = orgIdentifiers;
+      if (labAddr) orgResource.address = [{ use: "work", text: labAddr }];
+
+      const specimenResource = {
+        resourceType: "Specimen",
+        id: specimenUuid.replace('urn:uuid:', ''),
+        type: { text: specType },
+        identifier: [{ system: "http://example.org/fhir/sid/specimen-id", value: specId }],
+        subject: { reference: patientUuid }
+      };
+      if (collDate) specimenResource.collection = { collectedDateTime: collDate };
+      if (recDate) specimenResource.receivedTime = recDate;
+      if (specTube) specimenResource.container = [{ type: { text: specTube } }];
+
+      const performers = [{ reference: orgUuid }];
+      const entries = [
+        { fullUrl: patientUuid, resource: patientResource, request: { method: "POST", url: "Patient" } }
+      ];
+
+      if (provName || provNpi) {
+        const practRes = {
+          resourceType: "Practitioner",
+          id: practitionerUuid.replace('urn:uuid:', ''),
+          name: [{ use: "official", text: provName || "Ordering Physician" }]
+        };
+        if (provNpi) practRes.identifier = [{ system: "http://hl7.org/fhir/sid/us-npi", value: provNpi }];
+        entries.push({ fullUrl: practitionerUuid, resource: practRes, request: { method: "POST", url: "Practitioner" } });
+        performers.unshift({ reference: practitionerUuid });
+      }
+
+      entries.push(
+        { fullUrl: orgUuid, resource: orgResource, request: { method: "POST", url: "Organization" } },
+        { fullUrl: specimenUuid, resource: specimenResource, request: { method: "POST", url: "Specimen" } },
+        ...observations.map(obs => ({
+          fullUrl: obs.id,
+          resource: { ...obs, id: obs.id.replace('urn:uuid:', '') },
+          request: { method: "POST", url: "Observation" }
+        }))
+      );
+
+      const reportResource = {
+        resourceType: "DiagnosticReport",
+        id: reportUuid.replace('urn:uuid:', ''),
+        status: "final",
+        code: { coding: [{ system: "http://loinc.org", code: panelLoinc, display: panelTitle }], text: panelTitle },
+        subject: { reference: patientUuid },
+        effectiveDateTime: effectiveDate,
+        issued: issuedInstant,
+        performer: performers,
+        specimen: [{ reference: specimenUuid }],
+        conclusion: conclusion
+      };
+      if (obsUuids.length > 0) {
+        reportResource.result = obsUuids.map(u => ({ reference: u }));
+      }
+      entries.push({ fullUrl: reportUuid, resource: reportResource, request: { method: "POST", url: "DiagnosticReport" } });
+
+      return {
         resourceType: "Bundle",
         id: "bundle-" + Math.floor(100000 + Math.random() * 900000),
         type: "transaction",
         timestamp: new Date().toISOString(),
-        entry: [
-          {
-            fullUrl: patientUuid,
-            resource: {
-              resourceType: "Patient",
-              id: patientUuid.replace('urn:uuid:', ''),
-              name: [{ use: "official", text: patName }],
-              gender: patGender,
-              birthDate: patDob,
-              identifier: [{ system: "urn:oid:medical-record-number", value: patId }]
-            }
-          },
-          {
-            fullUrl: practitionerUuid,
-            resource: {
-              resourceType: "Practitioner",
-              id: practitionerUuid.replace('urn:uuid:', ''),
-              name: [{ use: "official", text: provName }],
-              identifier: [{ system: "http://hl7.org/fhir/sid/us-npi", value: provNpi }]
-            }
-          },
-          {
-            fullUrl: orgUuid,
-            resource: {
-              resourceType: "Organization",
-              id: orgUuid.replace('urn:uuid:', ''),
-              name: facName,
-              identifier: [
-                { system: "urn:oid:2.16.840.1.113883.4.7", value: cliaId },
-                { system: "urn:oid:2.16.840.1.113883.4.3.38", value: capNum }
-              ],
-              address: [{ use: "work", text: labAddr }]
-            }
-          },
-          {
-            fullUrl: specimenUuid,
-            resource: {
-              resourceType: "Specimen",
-              id: specimenUuid.replace('urn:uuid:', ''),
-              type: { text: specType },
-              identifier: [{ value: specId }],
-              collection: { collectedDateTime: collDate },
-              receivedTime: recDate,
-              container: [{ type: { text: specTube } }]
-            }
-          },
-          ...observations.map(obs => ({
-            fullUrl: obs.id,
-            resource: { ...obs, id: obs.id.replace('urn:uuid:', '') }
-          })),
-          {
-            fullUrl: reportUuid,
-            resource: {
-              resourceType: "DiagnosticReport",
-              id: reportUuid.replace('urn:uuid:', ''),
-              status: "final",
-              code: { coding: [{ system: "http://loinc.org", code: panelLoinc, display: panelTitle }], text: panelTitle },
-              subject: { reference: patientUuid },
-              performer: [{ reference: orgUuid }, { reference: practitionerUuid }],
-              specimen: [{ reference: specimenUuid }],
-              result: obsUuids.map(u => ({ reference: u })),
-              conclusion: conclusion
-            }
-          }
-        ]
+        entry: entries
       };
-
-      return bundle;
     }
 
     // Set Category Filter
@@ -1388,22 +1446,57 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     // Load Single Bundle into Dashboard
     function renderDashboard(bundle) {
-      if (!bundle) return;
+      if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) return;
       if (!bundle.entry && bundle.resourceType) {
         bundle = { resourceType: 'Bundle', type: 'collection', entry: [{ resource: bundle }] };
       }
+      if (!Array.isArray(bundle.entry)) return;
       ACTIVE_BUNDLE = bundle;
 
-      const resources = (bundle.entry || []).map(e => e.resource).filter(Boolean);
-      
-      const diagReport = resources.find(r => r.resourceType === 'DiagnosticReport') || {};
-      const patient = resources.find(r => r.resourceType === 'Patient') || {};
-      const practitioner = resources.find(r => r.resourceType === 'Practitioner') || {};
-      const organization = resources.find(r => r.resourceType === 'Organization') || {};
-      const specimen = resources.find(r => r.resourceType === 'Specimen') || {};
-      const observations = resources.filter(r => r.resourceType === 'Observation');
+      const entries = bundle.entry.filter(e => e && e.resource && typeof e.resource === 'object');
+      const resources = entries.map(e => e.resource);
 
-      // 1. Diagnostic Banner Status Evaluation
+      const resolveRef = (ref) => {
+        if (!ref || typeof ref !== 'string') return null;
+        const found = entries.find(e =>
+          e.fullUrl === ref ||
+          `${e.resource.resourceType}/${e.resource.id}` === ref ||
+          `urn:uuid:${e.resource.id}` === ref
+        );
+        return found ? found.resource : null;
+      };
+
+      const diagReports = resources.filter(r => r.resourceType === 'DiagnosticReport');
+      const patients = resources.filter(r => r.resourceType === 'Patient');
+      const diagReport = diagReports[0] || {};
+
+      // Scope linked resources strictly to the active DiagnosticReport so multi-patient bundles never mix records
+      const patient = (diagReport.subject && resolveRef(diagReport.subject.reference))
+        || patients[0] || {};
+      const performerResources = Array.isArray(diagReport.performer)
+        ? diagReport.performer.map(p => resolveRef(p && p.reference)).filter(Boolean)
+        : [];
+      const practitioner = performerResources.find(r => r.resourceType === 'Practitioner')
+        || (patients.length <= 1 ? resources.find(r => r.resourceType === 'Practitioner') : null) || {};
+      const organization = performerResources.find(r => r.resourceType === 'Organization')
+        || (patients.length <= 1 ? resources.find(r => r.resourceType === 'Organization') : null) || {};
+      const specimen = (Array.isArray(diagReport.specimen) && diagReport.specimen[0] && resolveRef(diagReport.specimen[0].reference))
+        || (patients.length <= 1 ? resources.find(r => r.resourceType === 'Specimen') : null) || {};
+
+      let observations = [];
+      if (Array.isArray(diagReport.result) && diagReport.result.length > 0) {
+        observations = diagReport.result
+          .map(r => resolveRef(r && r.reference))
+          .filter(r => r && r.resourceType === 'Observation');
+      } else if (patients.length <= 1) {
+        observations = resources.filter(r => r.resourceType === 'Observation');
+      }
+
+      if (diagReports.length > 1 || patients.length > 1) {
+        showToast(`Multi-report bundle detected (${Math.max(diagReports.length, patients.length)} reports). Showing first report only.`, 5000);
+      }
+
+      // 1. Diagnostic Banner Status Evaluation (negation-aware)
       const conclusion = (diagReport.conclusion || (diagReport.code && diagReport.code.text) || 'Diagnostic Report').trim();
       const firstSentence = conclusion.split('.')[0] || conclusion;
       
@@ -1412,8 +1505,17 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         return ['A', 'H', 'L', 'POS', 'DET', 'AA', 'HH', 'LL'].includes(interpCode.toUpperCase());
       });
 
-      const isPathogenicOrDetected = /cancer signal detected|pathogenic variant|positive/i.test(firstSentence) || /cancer signal detected|pathogenic variant/i.test(conclusion);
-      const isElevatedRisk = /elevated prostate health index|elevated risk|elevated probability|high risk|elevated/i.test(firstSentence) || /elevated/i.test(conclusion);
+      const hasNegatedFinding =
+        /\b(?:no|not|negative\s+for|without|absence\s+of)\s+(?:a\s+|any\s+)?(?:cancer\s+signal|pathogenic(?:\s+\w+){0,2}\s+variant|likely\s+pathogenic|positive)\b/i.test(firstSentence)
+        || /\bcancer\s+signal\s+(?:was\s+)?not\s+detected\b/i.test(firstSentence);
+      const hasFalsePositiveOnly = /\bfalse[- ]positive\b/i.test(firstSentence);
+      const isPathogenicOrDetected = !hasNegatedFinding && !hasFalsePositiveOnly && (
+        /\bcancer\s+signal\s+(?:was\s+)?detected\b|\bpathogenic(?:\s+\w+){0,2}\s+variant\b|\bpositive\b/i.test(firstSentence)
+      );
+      const hasNegatedElevated = /\b(?:no|not)\s+(?:elevated|high\s+risk)\b/i.test(firstSentence);
+      const isElevatedRisk = !hasNegatedElevated && (
+        /\belevated\s+(?:prostate\s+health\s+index|risk|probability|circulating)\b|\bhigh\s+risk\b/i.test(firstSentence)
+      );
 
       const banner = document.getElementById('diagnostic-banner');
       const bannerTitle = document.getElementById('banner-title');
@@ -1442,10 +1544,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       
       let ageStr = '';
       if (patDob !== 'N/A') {
-        const birthYear = parseInt(patDob.split('-')[0], 10);
-        if (!isNaN(birthYear)) {
-          const age = 2026 - birthYear;
-          ageStr = ` (Age ${age})`;
+        const dobParts = patDob.split('-').map(p => parseInt(p, 10));
+        if (dobParts.length >= 1 && Number.isFinite(dobParts[0])) {
+          const refRaw = diagReport.issued || diagReport.effectiveDateTime || '';
+          const refDate = refRaw && !isNaN(Date.parse(refRaw)) ? new Date(refRaw) : new Date();
+          let age = refDate.getUTCFullYear() - dobParts[0];
+          if (dobParts.length >= 3 && Number.isFinite(dobParts[1]) && Number.isFinite(dobParts[2])) {
+            const refMonth = refDate.getUTCMonth() + 1;
+            const refDay = refDate.getUTCDate();
+            if (refMonth < dobParts[1] || (refMonth === dobParts[1] && refDay < dobParts[2])) {
+              age -= 1;
+            }
+          }
+          if (age >= 0) ageStr = ` (Age ${age})`;
         }
       }
       document.getElementById('patient-name').textContent = patName;
@@ -1482,7 +1593,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const orgAddr = (organization.address && organization.address[0] && organization.address[0].text) || '';
       
       document.getElementById('org-name').textContent = orgName;
-      document.getElementById('org-details').innerHTML = `CLIA ID: ${cliaVal} | CAP Accr: ${capVal}${orgAddr ? '<br/>' + orgAddr : ''}`;
+      document.getElementById('org-details').innerHTML = `CLIA ID: ${escapeHtml(cliaVal)} | CAP Accr: ${escapeHtml(capVal)}${orgAddr ? '<br/>' + escapeHtml(orgAddr) : ''}`;
 
       // 3. Biomarkers List
       document.getElementById('obs-count-badge').textContent = `${observations.length} Observations`;
@@ -1496,19 +1607,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         let displayVal = 'N/A';
         let unit = '';
         let numVal = null;
-        if (obs.valueQuantity) {
+        if (obs.valueQuantity && typeof obs.valueQuantity.value === 'number' && Number.isFinite(obs.valueQuantity.value)) {
           numVal = obs.valueQuantity.value;
           displayVal = String(obs.valueQuantity.value);
           unit = obs.valueQuantity.unit || '';
         } else if (obs.valueString) {
-          displayVal = obs.valueString;
+          displayVal = String(obs.valueString);
         }
 
         const interpCode = (obs.interpretation && obs.interpretation[0] && obs.interpretation[0].coding && obs.interpretation[0].coding[0] && obs.interpretation[0].coding[0].code) || 'N';
-        const interpText = (obs.interpretation && obs.interpretation[0] && obs.interpretation[0].text) || (interpCode === 'A' ? 'Abnormal' : (interpCode === 'H' ? 'High' : (interpCode === 'L' ? 'Low' : 'Normal')));
+        const interpUpper = String(interpCode).toUpperCase();
+        const interpText = (obs.interpretation && obs.interpretation[0] && obs.interpretation[0].text) || (interpUpper === 'A' ? 'Abnormal' : (interpUpper === 'H' || interpUpper === 'HH' ? 'High' : (interpUpper === 'L' || interpUpper === 'LL' ? 'Low' : 'Normal')));
         
-        const isFlagAbnormal = ['A', 'H', 'POS', 'AA', 'HH'].includes(interpCode.toUpperCase()) || interpText.toLowerCase().includes('abnormal') || interpText.toLowerCase().includes('pathogenic');
-        const isFlagLow = interpCode === 'L';
+        const isFlagAbnormal = ['A', 'H', 'POS', 'AA', 'HH'].includes(interpUpper) || interpText.toLowerCase().includes('abnormal') || interpText.toLowerCase().includes('pathogenic');
+        const isFlagLow = ['L', 'LL'].includes(interpUpper);
         const flagClass = isFlagAbnormal ? 'flag-high' : (isFlagLow ? 'flag-low' : 'flag-normal');
 
         const isQuant = numVal !== null;
@@ -1518,7 +1630,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         row.className = 'biomarker-row';
         row.id = `obs-card-${obs.id}`;
         row.setAttribute('data-search-text', `${obsName} ${loincCode} ${displayVal} ${interpText}`.toLowerCase());
-        row.setAttribute('data-is-flagged', isFlagAbnormal ? 'true' : 'false');
+        row.setAttribute('data-is-flagged', (isFlagAbnormal || isFlagLow) ? 'true' : 'false');
         row.setAttribute('data-is-quant', isQuant ? 'true' : 'false');
         row.setAttribute('data-is-genomic', isGenomic ? 'true' : 'false');
         row.onclick = () => inspectResourceObject(obs, `Obs: ${obsName}`);
@@ -1529,37 +1641,41 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         // 1. Quantitative Gauge
         if (numVal !== null) {
           const rr = (obs.referenceRange && obs.referenceRange[0]) || {};
-          let low = rr.low ? rr.low.value : null;
-          let high = rr.high ? rr.high.value : null;
+          let low = (rr.low && typeof rr.low.value === 'number' && Number.isFinite(rr.low.value)) ? rr.low.value : null;
+          let high = (rr.high && typeof rr.high.value === 'number' && Number.isFinite(rr.high.value)) ? rr.high.value : null;
           const refText = rr.text || '';
+          const parseRefNum = (s) => {
+            const v = parseFloat(String(s).replace(/,/g, ''));
+            return Number.isFinite(v) ? v : null;
+          };
 
           if (high === null) {
-            const lessM = refText.match(/<[=\s]*([0-9\.]+)/);
-            if (lessM) high = parseFloat(lessM[1]);
+            const lessM = refText.match(/<[=\s]*(\d+(?:,\d{3})*(?:\.\d+)?)/);
+            if (lessM) high = parseRefNum(lessM[1]);
           }
           if (low === null) {
-            const grtM = refText.match(/>[=\s]*([0-9\.]+)/);
-            if (grtM) low = parseFloat(grtM[1]);
+            const grtM = refText.match(/>[=\s]*(\d+(?:,\d{3})*(?:\.\d+)?)/);
+            if (grtM) low = parseRefNum(grtM[1]);
           }
           if (low === null && high === null) {
-            const rangeM = refText.match(/([0-9\.]+)\s*-\s*([0-9\.]+)/);
+            const rangeM = refText.match(/(\d+(?:,\d{3})*(?:\.\d+)?)\s*-\s*(\d+(?:,\d{3})*(?:\.\d+)?)/);
             if (rangeM) {
-              low = parseFloat(rangeM[1]);
-              high = parseFloat(rangeM[2]);
+              low = parseRefNum(rangeM[1]);
+              high = parseRefNum(rangeM[2]);
             }
           }
 
           let pct = 50;
           let trackGradient = 'linear-gradient(to right, #86efac 0%, #86efac 65%, #fca5a5 65%, #fca5a5 100%)';
 
-          if (interpCode === 'H') {
+          if (interpUpper === 'H' || interpUpper === 'HH') {
             if (high !== null && high > 0) {
               const ratio = (numVal - high) / high;
               pct = Math.min(95, Math.max(72, 70 + ratio * 25));
             } else {
               pct = 85;
             }
-          } else if (interpCode === 'L') {
+          } else if (interpUpper === 'L' || interpUpper === 'LL') {
             trackGradient = 'linear-gradient(to right, #fca5a5 0%, #fca5a5 35%, #86efac 35%, #86efac 100%)';
             if (low !== null && low > 0) {
               const ratio = (low - numVal) / low;
@@ -1570,14 +1686,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           } else {
             if (low !== null && high !== null && high > low) {
               pct = Math.max(10, Math.min(60, 10 + ((numVal - low) / (high - low)) * 50));
-            } else if (high !== null) {
+            } else if (high !== null && high > 0) {
               pct = Math.max(10, Math.min(55, (numVal / high) * 50));
             } else {
               pct = 40;
             }
           }
+          if (!Number.isFinite(pct)) pct = 40;
 
-          const refDisplay = refText || (low !== null && high !== null ? `${low} - ${high} ${unit}` : (high !== null ? `< ${high} ${unit}` : (low !== null ? `> ${low} ${unit}` : 'Reference Range N/A')));
+          const unitSuffix = unit ? ` ${unit}` : '';
+          const refDisplay = refText || (low !== null && high !== null ? `${low} - ${high}${unitSuffix}` : (high !== null ? `< ${high}${unitSuffix}` : (low !== null ? `> ${low}${unitSuffix}` : 'Reference Range N/A')));
 
           specializedHtml = `
             <div class="range-gauge">
@@ -1585,8 +1703,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
                 <div class="gauge-pointer" style="left: ${pct}%;"></div>
               </div>
               <div class="gauge-labels">
-                <span>Ref: ${refDisplay}</span>
-                <span>Result: ${numVal} ${unit}</span>
+                <span>Ref: ${escapeHtml(refDisplay)}</span>
+                <span>Result: ${escapeHtml(numVal)}${escapeHtml(unitSuffix)}</span>
               </div>
             </div>
           `;
@@ -1594,7 +1712,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         // 2. CSO Origin Distribution Bar
         else if (/predicted cancer signal origin/i.test(obsName)) {
           const pctM = displayVal.match(/(\d+(?:\.\d+)?)\s*%/);
-          const pctVal = pctM ? parseFloat(pctM[1]) : 0;
+          const rawPct = pctM ? parseFloat(pctM[1]) : 0;
+          const pctVal = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 0;
           specializedHtml = `
             <div class="origin-progress-bar">
               <div class="origin-progress-fill" style="width: ${pctVal}%;"></div>
@@ -1602,12 +1721,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           `;
         }
         // 3. Genomic Variant Chips
-        else if (obs.component && obs.component.length > 0) {
+        else if (Array.isArray(obs.component) && obs.component.length > 0) {
           let chips = '';
           obs.component.forEach(c => {
-            const cName = (c.code && c.code.text) || 'Detail';
-            const cVal = c.valueString || '';
-            chips += `<span class="variant-chip"><strong>${cName}:</strong> ${cVal}</span>`;
+            const cName = (c && c.code && c.code.text) || 'Detail';
+            const cVal = (c && c.valueString) || '';
+            chips += `<span class="variant-chip"><strong>${escapeHtml(cName)}:</strong> ${escapeHtml(cVal)}</span>`;
           });
           if (chips) {
             specializedHtml = `<div class="variant-chips-container">${chips}</div>`;
@@ -1617,12 +1736,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         row.innerHTML = `
           <div class="biomarker-header">
             <div>
-              <span class="biomarker-name">${obsName}</span>
-              <span class="biomarker-code-badge">LOINC: ${loincCode}</span>
+              <span class="biomarker-name">${escapeHtml(obsName)}</span>
+              <span class="biomarker-code-badge">LOINC: ${escapeHtml(loincCode)}</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
-              <div class="biomarker-result-val">${displayVal} <span class="biomarker-unit">${unit}</span></div>
-              <span class="flag-badge ${flagClass}">${interpText}</span>
+              <div class="biomarker-result-val">${escapeHtml(displayVal)} <span class="biomarker-unit">${escapeHtml(unit)}</span></div>
+              <span class="flag-badge ${flagClass}">${escapeHtml(interpText)}</span>
             </div>
           </div>
           ${specializedHtml}
@@ -1630,7 +1749,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         obsContainer.appendChild(row);
       });
 
-      // 4. Actionable Clinical Recommendations
+      // 4. Actionable Clinical Recommendations (never fabricate clinical advice if none extracted)
       const recsContainer = document.getElementById('recommendations-list');
       recsContainer.innerHTML = '';
       
@@ -1648,37 +1767,22 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
 
       if (recLines.length === 0) {
-        if (/cancer signal detected/i.test(fullText)) {
-          recLines.push("High-resolution imaging: Contrast-enhanced chest CT and dedicated abdominal MRI / EUS.");
-          recLines.push("Specialist consultation: Prompt referral to thoracic and gastroenterology oncology teams.");
-          recLines.push("Diagnostic tissue biopsy: If a suspicious lesion is identified on diagnostic imaging.");
-        } else if (/brca1/i.test(fullText)) {
-          recLines.push("High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30.");
-          recLines.push("Ovarian cancer risk reduction: Consultation for risk-reducing salpingo-oophorectomy (RRSO).");
-          recLines.push("Cascade genetic testing: Inform and offer targeted variant testing to first-degree relatives.");
-        } else if (/sept9|kras/i.test(fullText)) {
-          recLines.push("Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of identified lesions.");
-          recLines.push("Staging radiology: Contrast-enhanced CT of abdomen and pelvis.");
-          recLines.push("Therapeutic note: KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies.");
-        } else if (/phi|psa/i.test(fullText)) {
-          recLines.push("Multiparametric prostate MRI (mpMRI): 3-Tesla pelvic mpMRI with PI-RADS scoring.");
-          recLines.push("Urology consult: Referral for MRI-fusion targeted and systematic prostate biopsy.");
-        } else {
-          recLines.push("Routine preventative screening: Continue standard age-appropriate cancer screenings as indicated.");
-          recLines.push("Follow-up: Regular annual wellness examinations with primary care physician.");
-        }
-      }
-
-      recLines.forEach(rec => {
         const item = document.createElement('div');
         item.className = 'recommendation-item';
-        item.innerHTML = `<strong>-</strong> ${rec}`;
+        item.textContent = 'No specific recommendations extracted from report.';
         recsContainer.appendChild(item);
-      });
+      } else {
+        recLines.forEach(rec => {
+          const item = document.createElement('div');
+          item.className = 'recommendation-item';
+          item.innerHTML = `<strong>-</strong> ${escapeHtml(rec)}`;
+          recsContainer.appendChild(item);
+        });
+      }
 
       // 5. Methodology & Limitations Cards
-      let methodText = "Plasma cfDNA was analyzed by targeted bisulfite conversion and deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Statistical classification models evaluated methylation patterns.";
-      let limitText = "This test is an early detection screening tool and is not a definitive histological diagnosis. Negative results do not completely rule out malignancy. Results should be interpreted in clinical context.";
+      let methodText = "Not specified in report.";
+      let limitText = "Not specified in report.";
 
       const methMatch = fullText.match(/Methodology:\s*([\s\S]+?)(?=Limitations|Laboratory Director|$)/i);
       if (methMatch) methodText = methMatch[1].trim();
@@ -1893,7 +1997,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     async function processUploadedFile(file) {
-      const fileName = file.name.toLowerCase();
+      const fileName = (file.name || '').toLowerCase();
+
+      if (fileName.endsWith('.pdf')) {
+        showToast('Direct PDF binary parsing requires the Python CLI (scripts/visualize.py). Upload FHIR JSON or plain text.', 6000);
+        return;
+      }
+
       showToast(`Processing file: ${file.name}...`);
 
       if (fileName.endsWith('.json')) {
@@ -1901,15 +2011,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         reader.onload = (event) => {
           try {
             const parsed = JSON.parse(event.target.result);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.resourceType) {
+              throw new Error('JSON must be a FHIR Bundle or Resource object.');
+            }
             renderDashboard(parsed);
             showToast(`Loaded FHIR JSON bundle: ${file.name}`);
           } catch (err) {
-            alert('Error parsing uploaded JSON file: ' + err.message);
+            showToast('Error parsing uploaded JSON file: ' + err.message, 6000);
           }
         };
         reader.readAsText(file);
       } else {
-        // Plain text, CSV, markdown, or PDF text streams
+        // Plain text or CSV reports
         const reader = new FileReader();
         reader.onload = (event) => {
           try {
@@ -1918,7 +2031,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             renderDashboard(bundle);
             showToast(`Extracted and converted report: ${file.name}`);
           } catch (err) {
-            alert('Error converting report to FHIR: ' + err.message);
+            showToast('Error converting report to FHIR: ' + err.message, 6000);
           }
         };
         reader.readAsText(file);
@@ -1971,7 +2084,18 @@ def generate_html_dashboard(bundle: Dict[str, Any], output_html_path: str = "ui/
     Returns:
         Relative path to the created HTML file.
     """
-    bundle_json_str = json.dumps(bundle, indent=None)
+    if not isinstance(bundle, dict):
+        raise ValueError("FHIR bundle must be a JSON object dictionary.")
+
+    # Escape characters that can break out of an inline <script> block or break JS string literals
+    bundle_json_str = (
+        json.dumps(bundle, indent=None, allow_nan=False)
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
     rendered_html = HTML_TEMPLATE.replace("__ACTIVE_BUNDLE_JSON__", bundle_json_str)
 
     parent_dir = os.path.dirname(output_html_path)
@@ -1983,6 +2107,6 @@ def generate_html_dashboard(bundle: Dict[str, Any], output_html_path: str = "ui/
     return output_html_path
 
 
-def open_in_browser(html_path: str):
+def open_in_browser(html_path: str) -> bool:
     """Opens the generated HTML visualizer in the default system web browser."""
-    webbrowser.open(html_path)
+    return webbrowser.open(Path(html_path).resolve().as_uri())

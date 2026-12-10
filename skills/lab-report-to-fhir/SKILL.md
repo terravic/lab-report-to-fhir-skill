@@ -71,11 +71,11 @@ When the user provides raw lab text without disk access:
    - **Clinical Narrative**: Overall summary result, clinical interpretation, test methodology, and limitations.
 
 2. **Map Clinical Ontologies**:
-   - Consult the [LOINC and SNOMED Mapping Reference](skills/lab-report-to-fhir/references/loinc_snomed_mapping.md) to assign standard LOINC codes (e.g. `94076-7` for MCED cfDNA methylation, `77983-5` for SEPT9 methylation, `2857-1` for Total PSA, `69548-6` for BRCA1/2 NGS).
+   - Consult the [LOINC and SNOMED Mapping Reference](references/loinc_snomed_mapping.md) to assign standard LOINC codes (e.g. `94076-7` for MCED cfDNA methylation, `77983-5` for SEPT9 methylation, `2857-1` for Total PSA, `69548-6` for BRCA1/2 NGS).
    - Map specimen types to SNOMED CT (e.g. `119361006` for Plasma, `119364003` for Serum, `119297000` for Blood).
 
 3. **Construct Valid FHIR R4 Bundle**:
-   - Review [FHIR R4 Schema Reference](skills/lab-report-to-fhir/references/fhir_r4_schemas.md).
+   - Review [FHIR R4 Schema Reference](references/fhir_r4_schemas.md).
    - Build a `Bundle` with `type: "transaction"`.
    - Ensure `DiagnosticReport.subject` references the `Patient` resource using matching UUIDs.
    - Ensure every `DiagnosticReport.result` entry points to an `Observation` present in the bundle.
@@ -88,7 +88,7 @@ When the user provides raw lab text without disk access:
 
 ## Detailed Reference Documentation
 
-- [LOINC and SNOMED CT Ontology Mapping](skills/lab-report-to-fhir/references/loinc_snomed_mapping.md)
-- [HL7 FHIR R4 Resource Schemas](skills/lab-report-to-fhir/references/fhir_r4_schemas.md)
-- [EHR Integration Guide](skills/lab-report-to-fhir/references/ehr_integration_guide.md)
+- [LOINC and SNOMED CT Ontology Mapping](references/loinc_snomed_mapping.md)
+- [HL7 FHIR R4 Resource Schemas](references/fhir_r4_schemas.md)
+- [EHR Integration Guide](references/ehr_integration_guide.md)
 - [Interactive Web UI Application](ui/fhir_viewer.html)

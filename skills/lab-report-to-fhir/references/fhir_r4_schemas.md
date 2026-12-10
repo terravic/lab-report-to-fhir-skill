@@ -15,7 +15,10 @@ This document details the exact JSON structure for standard HL7 FHIR R4 resource
   "entry": [
     {
       "fullUrl": "urn:uuid:patient-uuid",
-      "resource": { /* Patient Resource */ },
+      "resource": {
+        "resourceType": "Patient",
+        "id": "patient-uuid"
+      },
       "request": {
         "method": "POST",
         "url": "Patient"
@@ -23,7 +26,10 @@ This document details the exact JSON structure for standard HL7 FHIR R4 resource
     },
     {
       "fullUrl": "urn:uuid:report-uuid",
-      "resource": { /* DiagnosticReport Resource */ },
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "report-uuid"
+      },
       "request": {
         "method": "POST",
         "url": "DiagnosticReport"
@@ -53,7 +59,7 @@ This document details the exact JSON structure for standard HL7 FHIR R4 resource
           }
         ]
       },
-      "system": "urn:ietf:rfc:3986",
+      "system": "http://example.org/fhir/sid/mrn",
       "value": "MRN-8849102"
     }
   ],
@@ -61,8 +67,8 @@ This document details the exact JSON structure for standard HL7 FHIR R4 resource
   "name": [
     {
       "use": "official",
-      "text": "Robert T. Miller",
-      "family": "Miller",
+      "text": "Robert T. Sample",
+      "family": "Sample",
       "given": ["Robert", "T."]
     }
   ],
@@ -194,7 +200,7 @@ This document details the exact JSON structure for standard HL7 FHIR R4 resource
   "id": "report-uuid",
   "identifier": [
     {
-      "system": "urn:ietf:rfc:3986",
+      "system": "http://example.org/fhir/sid/report-accession",
       "value": "SPEC-CRC-7731"
     }
   ],
@@ -224,7 +230,7 @@ This document details the exact JSON structure for standard HL7 FHIR R4 resource
     "reference": "urn:uuid:patient-uuid"
   },
   "effectiveDateTime": "2026-07-28",
-  "issued": "2026-08-04",
+  "issued": "2026-08-04T00:00:00Z",
   "performer": [
     {
       "reference": "urn:uuid:practitioner-uuid"

@@ -1,14 +1,14 @@
 {
   "resourceType": "Bundle",
-  "id": "02945345-cb8d-41da-adac-be58a307f129",
+  "id": "e398a16b-a1cd-4684-a555-8885085dcf5f",
   "type": "collection",
-  "timestamp": "2026-09-24T20:57:10Z",
+  "timestamp": "2026-12-05T03:59:10Z",
   "entry": [
     {
-      "fullUrl": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3",
+      "fullUrl": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408",
       "resource": {
         "resourceType": "Patient",
-        "id": "ac2a8209-5448-4bfa-8717-83254514a0f3",
+        "id": "2d5ae150-eb0e-464b-b192-07fb6459a408",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Jane Q. Sample</p></div>"
@@ -25,7 +25,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "P-44556677"
           }
         ],
@@ -43,17 +43,13 @@
         ],
         "gender": "female",
         "birthDate": "1972-05-12"
-      },
-      "request": {
-        "method": "POST",
-        "url": "Patient"
       }
     },
     {
-      "fullUrl": "urn:uuid:f91ee1e6-8330-4f89-8ceb-6f54f5d8054b",
+      "fullUrl": "urn:uuid:e2480a79-12ae-427a-b153-1214b31b0694",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "f91ee1e6-8330-4f89-8ceb-6f54f5d8054b",
+        "id": "e2480a79-12ae-427a-b153-1214b31b0694",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. Avery Sterling, MD</p></div>"
@@ -71,23 +67,19 @@
             "value": "1234567890"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Practitioner"
       }
     },
     {
-      "fullUrl": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0",
+      "fullUrl": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4",
       "resource": {
         "resourceType": "Organization",
-        "id": "99c52d09-e6ec-48b6-b918-f965cbda1bb0",
+        "id": "9b00e3e5-220a-455a-86f1-6dadc0881ea4",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> CLINICAL REFERENCE DIAGNOSTICS LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> CLINICAL REFERENCE DIAGNOSTICS LABORATORY</p></div>"
         },
         "active": true,
-        "name": "CLINICAL REFERENCE DIAGNOSTICS LABORATORY (SYNTHETIC CLINICAL",
+        "name": "CLINICAL REFERENCE DIAGNOSTICS LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -104,24 +96,20 @@
             "text": "888 Synthetic Way, Suite 100, Fictional Heights, CA 90210"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Organization"
       }
     },
     {
-      "fullUrl": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691",
+      "fullUrl": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1",
       "resource": {
         "resourceType": "Specimen",
-        "id": "137f1409-4400-42f9-a97b-2d68f2ca3691",
+        "id": "b72c730f-8593-4345-bc5a-bc9b07e973f1",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-992834-X (Blood / Plasma)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-992834-X"
           }
         ],
@@ -137,7 +125,7 @@
           "text": "Blood / Plasma"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "collection": {
           "collectedDateTime": "2026-08-07",
@@ -156,17 +144,13 @@
             }
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Specimen"
       }
     },
     {
-      "fullUrl": "urn:uuid:49d95680-465c-49cb-9f3c-220a0458c99c",
+      "fullUrl": "urn:uuid:ce90b02d-f4ea-45ae-804f-dbc4afe46da0",
       "resource": {
         "resourceType": "Observation",
-        "id": "49d95680-465c-49cb-9f3c-220a0458c99c",
+        "id": "ce90b02d-f4ea-45ae-804f-dbc4afe46da0",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Cancer Signal Status:</b> Cancer Signal Detected</p></div>"
@@ -194,16 +178,16 @@
           "text": "Cancer Signal Status"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
         "performer": [
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+          "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
         },
         "valueString": "Cancer Signal Detected",
         "referenceRange": [
@@ -222,17 +206,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:1ce19bda-e9f9-4fdd-83f0-2adb6e716d20",
+      "fullUrl": "urn:uuid:1f255eca-eb6d-471d-8c48-4c025359bcd3",
       "resource": {
         "resourceType": "Observation",
-        "id": "1ce19bda-e9f9-4fdd-83f0-2adb6e716d20",
+        "id": "1f255eca-eb6d-471d-8c48-4c025359bcd3",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Predicted Cancer Signal Origin 1:</b> Lung (85%)</p></div>"
@@ -260,16 +240,16 @@
           "text": "Predicted Cancer Signal Origin 1"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
         "performer": [
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+          "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
         },
         "valueString": "Lung (85%)",
         "referenceRange": [
@@ -288,17 +268,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:4a0c40a7-1b15-488c-8f4d-58be4221c682",
+      "fullUrl": "urn:uuid:a77bee75-b2b5-4c43-9c0c-1cc4758d99ed",
       "resource": {
         "resourceType": "Observation",
-        "id": "4a0c40a7-1b15-488c-8f4d-58be4221c682",
+        "id": "a77bee75-b2b5-4c43-9c0c-1cc4758d99ed",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Predicted Cancer Signal Origin 2:</b> Pancreas (12%)</p></div>"
@@ -326,16 +302,16 @@
           "text": "Predicted Cancer Signal Origin 2"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
         "performer": [
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+          "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
         },
         "valueString": "Pancreas (12%)",
         "referenceRange": [
@@ -354,20 +330,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:0a66f1d1-9978-449b-8939-bb4e666fb8a3",
+      "fullUrl": "urn:uuid:50f346d8-ea5b-473b-b4a9-6ddce3a26dc7",
       "resource": {
         "resourceType": "Observation",
-        "id": "0a66f1d1-9978-449b-8939-bb4e666fb8a3",
+        "id": "50f346d8-ea5b-473b-b4a9-6ddce3a26dc7",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>cfDNA Concentration:</b> 14.2 ng/mL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>cfDNA Concentration:</b> 14.2</p></div>"
         },
         "status": "final",
         "category": [
@@ -384,36 +356,41 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "cfDNA Concentration"
             }
           ],
           "text": "cfDNA Concentration"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
         "performer": [
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+          "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
         },
-        "valueString": "14.2 ng/mL",
+        "valueQuantity": {
+          "value": 14.2,
+          "unit": "ng/mL",
+          "system": "http://unitsofmeasure.org",
+          "code": "ng/mL"
+        },
         "referenceRange": [
           {
             "text": "5.0 - 25.0 ng/mL",
             "low": {
               "value": 5.0,
-              "unit": ""
+              "unit": "ng/mL"
             },
             "high": {
               "value": 25.0,
-              "unit": ""
+              "unit": "ng/mL"
             }
           }
         ],
@@ -428,20 +405,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:d6162456-f1a1-42a1-844a-5e4f6cbf7b5a",
+      "fullUrl": "urn:uuid:805357fc-fa82-47ef-9841-da8679234df6",
       "resource": {
         "resourceType": "Observation",
-        "id": "d6162456-f1a1-42a1-844a-5e4f6cbf7b5a",
+        "id": "805357fc-fa82-47ef-9841-da8679234df6",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing Coverage Depth:</b> 32,500x</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing Coverage Depth:</b> 32500.0</p></div>"
         },
         "status": "final",
         "category": [
@@ -458,32 +431,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Sequencing Coverage Depth"
             }
           ],
           "text": "Sequencing Coverage Depth"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
         "performer": [
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+          "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
         },
-        "valueString": "32,500x",
+        "valueQuantity": {
+          "value": 32500.0,
+          "unit": "x",
+          "system": "http://unitsofmeasure.org",
+          "code": "x"
+        },
         "referenceRange": [
           {
             "text": ">= 20,000x",
             "low": {
-              "value": 20.0,
-              "unit": ""
+              "value": 20000.0,
+              "unit": "x"
             }
           }
         ],
@@ -498,20 +476,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:18b9c1ae-c919-49ce-af99-a254d14ea43e",
+      "fullUrl": "urn:uuid:93d63a8b-ab7c-4d99-808b-6e5ba86a1690",
       "resource": {
         "resourceType": "Observation",
-        "id": "18b9c1ae-c919-49ce-af99-a254d14ea43e",
+        "id": "93d63a8b-ab7c-4d99-808b-6e5ba86a1690",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing QC Pass Rate:</b> 99.7%</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing QC Pass Rate:</b> 99.7</p></div>"
         },
         "status": "final",
         "category": [
@@ -528,32 +502,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Sequencing QC Pass Rate"
             }
           ],
           "text": "Sequencing QC Pass Rate"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
         "performer": [
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+          "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
         },
-        "valueString": "99.7%",
+        "valueQuantity": {
+          "value": 99.7,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
         "referenceRange": [
           {
             "text": ">= 95.0%",
             "low": {
               "value": 95.0,
-              "unit": ""
+              "unit": "%"
             }
           }
         ],
@@ -568,24 +547,20 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:992b6809-7d1d-4695-8572-fdf494c691f9",
+      "fullUrl": "urn:uuid:270e3602-bc2a-4fcc-9afd-7a564d67ddbb",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "992b6809-7d1d-4695-8572-fdf494c691f9",
+        "id": "270e3602-bc2a-4fcc-9afd-7a564d67ddbb",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Multi-Cancer Early Detection Screening Report</h2><p><b>Conclusion:</b> A cancer signal was detected in this synthetic blood sample. This result indicates that cell-free DNA (cfDNA) methylation patterns associated with cancer were identified. Further clinical evaluation, such as imaging or other diagnostic tests, is required to confirm the presence of cancer and determine the location.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-992834-X"
           }
         ],
@@ -612,55 +587,51 @@
           "text": "Multi-Cancer Early Detection Screening Report"
         },
         "subject": {
-          "reference": "urn:uuid:ac2a8209-5448-4bfa-8717-83254514a0f3"
+          "reference": "urn:uuid:2d5ae150-eb0e-464b-b192-07fb6459a408"
         },
         "effectiveDateTime": "2026-08-07",
-        "issued": "2026-08-14",
+        "issued": "2026-08-14T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:f91ee1e6-8330-4f89-8ceb-6f54f5d8054b"
+            "reference": "urn:uuid:e2480a79-12ae-427a-b153-1214b31b0694"
           },
           {
-            "reference": "urn:uuid:99c52d09-e6ec-48b6-b918-f965cbda1bb0"
+            "reference": "urn:uuid:9b00e3e5-220a-455a-86f1-6dadc0881ea4"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:137f1409-4400-42f9-a97b-2d68f2ca3691"
+            "reference": "urn:uuid:b72c730f-8593-4345-bc5a-bc9b07e973f1"
           }
         ],
+        "conclusion": "A cancer signal was detected in this synthetic blood sample. This result indicates that cell-free DNA (cfDNA) methylation patterns associated with cancer were identified. Further clinical evaluation, such as imaging or other diagnostic tests, is required to confirm the presence of cancer and determine the location.\n\nClinical Interpretation: The 'Cancer Signal Detected' result is not a diagnosis of cancer. It means that genomic signals often associated with malignancy were found. The predicted origins (Lung 85% and Pancreas 12%) should guide subsequent diagnostic workup. Recommended next steps include: - High-resolution imaging: Low-dose or contrast-enhanced chest CT and dedicated abdominal MRI / endoscopic ultrasound (EUS). - Specialist consultation: Prompt referral to thoracic oncology and gastroenterology / surgical oncology teams. - Diagnostic tissue biopsy: If a suspicious lesion is identified on diagnostic imaging.\n\nRecommended Next Steps:\n- predicted origins (Lung 85% and Pancreas 12%) should guide subsequent diagnostic workup. Recommended next steps include:\n- High-resolution imaging: Low-dose or contrast-enhanced chest CT and dedicated abdominal MRI / endoscopic ultrasound (EUS).\n- Specialist consultation: Prompt referral to thoracic oncology and gastroenterology / surgical oncology teams.\n- Diagnostic tissue biopsy: If a suspicious lesion is identified on diagnostic imaging.\n\nMethodology: Plasma cfDNA undergoes targeted bisulfite conversion followed by deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Epigenetic methylation patterns are classified using statistical classification algorithms calibrated across 50+ cancer tissue types.\n\nLimitations: This test is an early detection screening tool and is not a definitive histological diagnosis. A negative result does not completely exclude malignancy.\n\nLaboratory Director Authorization: Dr. Eleanor Hayes, MD, PhD, FCAP | Electronically Signed | CLIA ID: 00D1234567",
         "result": [
           {
-            "reference": "urn:uuid:49d95680-465c-49cb-9f3c-220a0458c99c"
+            "reference": "urn:uuid:ce90b02d-f4ea-45ae-804f-dbc4afe46da0"
           },
           {
-            "reference": "urn:uuid:1ce19bda-e9f9-4fdd-83f0-2adb6e716d20"
+            "reference": "urn:uuid:1f255eca-eb6d-471d-8c48-4c025359bcd3"
           },
           {
-            "reference": "urn:uuid:4a0c40a7-1b15-488c-8f4d-58be4221c682"
+            "reference": "urn:uuid:a77bee75-b2b5-4c43-9c0c-1cc4758d99ed"
           },
           {
-            "reference": "urn:uuid:0a66f1d1-9978-449b-8939-bb4e666fb8a3"
+            "reference": "urn:uuid:50f346d8-ea5b-473b-b4a9-6ddce3a26dc7"
           },
           {
-            "reference": "urn:uuid:d6162456-f1a1-42a1-844a-5e4f6cbf7b5a"
+            "reference": "urn:uuid:805357fc-fa82-47ef-9841-da8679234df6"
           },
           {
-            "reference": "urn:uuid:18b9c1ae-c919-49ce-af99-a254d14ea43e"
+            "reference": "urn:uuid:93d63a8b-ab7c-4d99-808b-6e5ba86a1690"
           }
-        ],
-        "conclusion": "A cancer signal was detected in this synthetic blood sample. This result indicates that cell-free DNA (cfDNA) methylation patterns associated with cancer were identified. Further clinical evaluation, such as imaging or other diagnostic tests, is required to confirm the presence of cancer and determine the location.\n\nClinical Interpretation: The 'Cancer Signal Detected' result is not a diagnosis of cancer. It means that genomic signals often associated with malignancy were found. The predicted origins (Lung 85% and Pancreas 12%) should guide subsequent diagnostic workup. Recommended next steps include: - High-resolution imaging: Low-dose or contrast-enhanced chest CT and dedicated abdominal MRI / endoscopic ultrasound (EUS). - Specialist consultation: Prompt referral to thoracic oncology and gastroenterology / surgical oncology teams. - Diagnostic tissue biopsy: If a suspicious lesion is identified on diagnostic imaging.\n\nRecommended Next Steps:\n- predicted origins (Lung 85% and Pancreas 12%) should guide subsequent diagnostic workup. Recommended next steps include:\n- High-resolution imaging: Low-dose or contrast-enhanced chest CT and dedicated abdominal MRI / endoscopic ultrasound (EUS).\n- Specialist consultation: Prompt referral to thoracic oncology and gastroenterology / surgical oncology teams.\n- Diagnostic tissue biopsy: If a suspicious lesion is identified on diagnostic imaging.\n\nMethodology: Plasma cfDNA undergoes targeted bisulfite conversion followed by deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Epigenetic methylation patterns are classified using statistical classification algorithms calibrated across 50+ cancer tissue types.\n\nLimitations: This test is an early detection screening tool and is not a definitive histological diagnosis. A negative result does not completely exclude malignancy.\n\nLaboratory Director Authorization: Dr. Eleanor Hayes, MD, PhD, FCAP | Electronically Signed | CLIA ID: 00D1234567"
-      },
-      "request": {
-        "method": "POST",
-        "url": "DiagnosticReport"
+        ]
       }
     },
     {
-      "fullUrl": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a",
+      "fullUrl": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261",
       "resource": {
         "resourceType": "Patient",
-        "id": "adce980b-ee9e-4d81-a807-f49288ff841a",
+        "id": "e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Harold K. Sample</p></div>"
@@ -677,7 +648,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "SYN-MRN-5529184"
           }
         ],
@@ -695,17 +666,13 @@
         ],
         "gender": "male",
         "birthDate": "1964-04-18"
-      },
-      "request": {
-        "method": "POST",
-        "url": "Patient"
       }
     },
     {
-      "fullUrl": "urn:uuid:dc7facad-ff05-4fb8-abf7-fc7a6043dc6d",
+      "fullUrl": "urn:uuid:e6befbc0-6576-450b-96f8-30b08cdc37ba",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "dc7facad-ff05-4fb8-abf7-fc7a6043dc6d",
+        "id": "e6befbc0-6576-450b-96f8-30b08cdc37ba",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. Sophia Alvarez, MD</p></div>"
@@ -723,23 +690,19 @@
             "value": "9457896321"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Practitioner"
       }
     },
     {
-      "fullUrl": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea",
+      "fullUrl": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a",
       "resource": {
         "resourceType": "Organization",
-        "id": "f423ecbd-7984-4db3-9d94-a7c39e2419ea",
+        "id": "396bfe2d-1291-417e-b983-92a17260b12a",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> ONCOLOGY MOLECULAR REFERENCE LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> ONCOLOGY MOLECULAR REFERENCE LABORATORY</p></div>"
         },
         "active": true,
-        "name": "ONCOLOGY MOLECULAR REFERENCE LABORATORY (SYNTHETIC CLINICAL",
+        "name": "ONCOLOGY MOLECULAR REFERENCE LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -756,24 +719,20 @@
             "text": "450 Synthetic Technology Parkway, Cambridge, MA 02100"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Organization"
       }
     },
     {
-      "fullUrl": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4",
+      "fullUrl": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935",
       "resource": {
         "resourceType": "Specimen",
-        "id": "f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4",
+        "id": "c7ea00db-2422-4d52-ac8d-b84904b69935",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-SPEC-CRC-7731 (Blood / Plasma)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-SPEC-CRC-7731"
           }
         ],
@@ -789,7 +748,7 @@
           "text": "Blood / Plasma"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "collection": {
           "collectedDateTime": "2026-07-28",
@@ -808,17 +767,13 @@
             }
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Specimen"
       }
     },
     {
-      "fullUrl": "urn:uuid:38d755ec-cd76-452f-9ec5-202b4a90d024",
+      "fullUrl": "urn:uuid:db0e3fb4-a9a4-4748-b7aa-f656e4c57806",
       "resource": {
         "resourceType": "Observation",
-        "id": "38d755ec-cd76-452f-9ec5-202b4a90d024",
+        "id": "db0e3fb4-a9a4-4748-b7aa-f656e4c57806",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>SEPT9 Methylation:</b> Positive</p></div>"
@@ -846,16 +801,16 @@
           "text": "SEPT9 Methylation"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "Positive",
         "referenceRange": [
@@ -874,17 +829,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:507b8457-f4eb-4680-aae6-1be9d5cb0e33",
+      "fullUrl": "urn:uuid:cc8aa6b7-0072-4c72-a647-329c15a893b2",
       "resource": {
         "resourceType": "Observation",
-        "id": "507b8457-f4eb-4680-aae6-1be9d5cb0e33",
+        "id": "cc8aa6b7-0072-4c72-a647-329c15a893b2",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>KRAS Mutation Analysis:</b> p.G12D (VAF: 1.8%)</p></div>"
@@ -912,16 +863,16 @@
           "text": "KRAS Mutation Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "p.G12D (VAF: 1.8%)",
         "component": [
@@ -942,8 +893,7 @@
           {
             "text": "Not Detected (< 0.05% VAF)",
             "high": {
-              "value": 0.05,
-              "unit": ""
+              "value": 0.05
             }
           }
         ],
@@ -958,17 +908,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:1e0efb70-a325-4de1-b531-6781fd2d3358",
+      "fullUrl": "urn:uuid:eec99b54-82e0-4238-8a55-358399eece23",
       "resource": {
         "resourceType": "Observation",
-        "id": "1e0efb70-a325-4de1-b531-6781fd2d3358",
+        "id": "eec99b54-82e0-4238-8a55-358399eece23",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>BRAF Mutation Analysis:</b> Not Detected</p></div>"
@@ -996,24 +942,23 @@
           "text": "BRAF Mutation Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "Not Detected",
         "referenceRange": [
           {
             "text": "Not Detected (< 0.05% VAF)",
             "high": {
-              "value": 0.05,
-              "unit": ""
+              "value": 0.05
             }
           }
         ],
@@ -1028,17 +973,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:96bf39b2-32f8-462f-bd76-73a7967ade89",
+      "fullUrl": "urn:uuid:5e7676c3-ef9e-4384-91b1-e3ef5f509873",
       "resource": {
         "resourceType": "Observation",
-        "id": "96bf39b2-32f8-462f-bd76-73a7967ade89",
+        "id": "5e7676c3-ef9e-4384-91b1-e3ef5f509873",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>TP53 Mutation Analysis:</b> p.R273H (VAF: 2.3%)</p></div>"
@@ -1066,16 +1007,16 @@
           "text": "TP53 Mutation Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "p.R273H (VAF: 2.3%)",
         "component": [
@@ -1096,8 +1037,7 @@
           {
             "text": "Not Detected (< 0.05% VAF)",
             "high": {
-              "value": 0.05,
-              "unit": ""
+              "value": 0.05
             }
           }
         ],
@@ -1112,20 +1052,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:338f0b5e-5f31-490e-818d-06b0cff2f4c3",
+      "fullUrl": "urn:uuid:02090606-cb8b-4c99-a7a9-1eefd65e8289",
       "resource": {
         "resourceType": "Observation",
-        "id": "338f0b5e-5f31-490e-818d-06b0cff2f4c3",
+        "id": "02090606-cb8b-4c99-a7a9-1eefd65e8289",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Total ctDNA Fraction:</b> 2.1%</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Total ctDNA Fraction:</b> 2.1</p></div>"
         },
         "status": "final",
         "category": [
@@ -1142,32 +1078,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Total ctDNA Fraction"
             }
           ],
           "text": "Total ctDNA Fraction"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
-        "valueString": "2.1%",
+        "valueQuantity": {
+          "value": 2.1,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
         "referenceRange": [
           {
             "text": "< 0.1%",
             "high": {
               "value": 0.1,
-              "unit": ""
+              "unit": "%"
             }
           }
         ],
@@ -1182,17 +1123,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:75bcbcd1-a601-42cf-982d-b395435d71a3",
+      "fullUrl": "urn:uuid:dd8bbca5-8944-468e-b5dd-4c9f94129975",
       "resource": {
         "resourceType": "Observation",
-        "id": "75bcbcd1-a601-42cf-982d-b395435d71a3",
+        "id": "dd8bbca5-8944-468e-b5dd-4c9f94129975",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Microsatellite Instability (MSI):</b> MSI-Stable (MSS)</p></div>"
@@ -1220,16 +1157,16 @@
           "text": "Microsatellite Instability (MSI)"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "MSI-Stable (MSS)",
         "referenceRange": [
@@ -1248,20 +1185,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:1f4be607-8d65-4c3a-84f1-e669b5532f3d",
+      "fullUrl": "urn:uuid:db8296cb-cb9d-48e6-ac36-cb5518e8c376",
       "resource": {
         "resourceType": "Observation",
-        "id": "1f4be607-8d65-4c3a-84f1-e669b5532f3d",
+        "id": "db8296cb-cb9d-48e6-ac36-cb5518e8c376",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Tumor Mutational Burden (TMB):</b> 4.2 mut/Mb</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Tumor Mutational Burden (TMB):</b> 4.2</p></div>"
         },
         "status": "final",
         "category": [
@@ -1278,32 +1211,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Tumor Mutational Burden (TMB)"
             }
           ],
           "text": "Tumor Mutational Burden (TMB)"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
-        "valueString": "4.2 mut/Mb",
+        "valueQuantity": {
+          "value": 4.2,
+          "unit": "mut/Mb",
+          "system": "http://unitsofmeasure.org",
+          "code": "mut/Mb"
+        },
         "referenceRange": [
           {
             "text": "< 10.0 mut/Mb",
             "high": {
               "value": 10.0,
-              "unit": ""
+              "unit": "mut/Mb"
             }
           }
         ],
@@ -1318,24 +1256,20 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:a58be37f-de14-4000-bd73-3f240f86ed3a",
+      "fullUrl": "urn:uuid:6bc69914-cbd8-45bb-804e-5ad652f3156c",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "a58be37f-de14-4000-bd73-3f240f86ed3a",
+        "id": "6bc69914-cbd8-45bb-804e-5ad652f3156c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Liquid Biopsy Colorectal ctDNA Early Screening Report</h2><p><b>Conclusion:</b> Elevated circulating tumor DNA (ctDNA) markers detected in synthetic sample. Aberrant SEPT9 promoter hypermethylation and somatic mutations in KRAS and TP53 were identified in plasma cfDNA.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-SPEC-CRC-7731"
           }
         ],
@@ -1362,58 +1296,54 @@
           "text": "Liquid Biopsy Colorectal ctDNA Early Screening Report"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
-        "issued": "2026-08-04",
+        "issued": "2026-08-04T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:dc7facad-ff05-4fb8-abf7-fc7a6043dc6d"
+            "reference": "urn:uuid:e6befbc0-6576-450b-96f8-30b08cdc37ba"
           },
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+            "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
           }
         ],
+        "conclusion": "Elevated circulating tumor DNA (ctDNA) markers detected in synthetic sample. Aberrant SEPT9 promoter hypermethylation and somatic mutations in KRAS and TP53 were identified in plasma cfDNA.\n\nClinical Interpretation: The presence of circulating tumor DNA with SEPT9 promoter methylation and concurrent KRAS p.G12D and TP53 p.R273H variants strongly indicates shed colorectal neoplastic DNA. Recommended next steps include: - Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions. - Staging radiology: Contrast-enhanced CT of abdomen and pelvis. - Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nRecommended Next Steps:\n- indicates shed colorectal neoplastic DNA. Recommended next steps include:\n- Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions.\n- Staging radiology: Contrast-enhanced CT of abdomen and pelvis.\n- Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nMethodology: Plasma ctDNA undergoes dual-chemistry extraction. Methylation of Septin 9 is quantified using real-time PCR. Somatic variant profiling across hotspot exons of KRAS, BRAF, and TP53 is performed using deep amplicon NGS (minimum 25,000x coverage depth) on high-throughput sequencing systems.\n\nLimitations: False-positive methylation or mutations may rarely occur due to clonal hematopoiesis of indeterminate potential (CHIP). Liquid biopsy results should be verified by endoscopic visualization and tissue histology.\n\nLaboratory Director Authorization: Dr. Arthur Sterling, MD, FCAP | Electronically Signed | CLIA ID: 00D8874123",
         "result": [
           {
-            "reference": "urn:uuid:38d755ec-cd76-452f-9ec5-202b4a90d024"
+            "reference": "urn:uuid:db0e3fb4-a9a4-4748-b7aa-f656e4c57806"
           },
           {
-            "reference": "urn:uuid:507b8457-f4eb-4680-aae6-1be9d5cb0e33"
+            "reference": "urn:uuid:cc8aa6b7-0072-4c72-a647-329c15a893b2"
           },
           {
-            "reference": "urn:uuid:1e0efb70-a325-4de1-b531-6781fd2d3358"
+            "reference": "urn:uuid:eec99b54-82e0-4238-8a55-358399eece23"
           },
           {
-            "reference": "urn:uuid:96bf39b2-32f8-462f-bd76-73a7967ade89"
+            "reference": "urn:uuid:5e7676c3-ef9e-4384-91b1-e3ef5f509873"
           },
           {
-            "reference": "urn:uuid:338f0b5e-5f31-490e-818d-06b0cff2f4c3"
+            "reference": "urn:uuid:02090606-cb8b-4c99-a7a9-1eefd65e8289"
           },
           {
-            "reference": "urn:uuid:75bcbcd1-a601-42cf-982d-b395435d71a3"
+            "reference": "urn:uuid:dd8bbca5-8944-468e-b5dd-4c9f94129975"
           },
           {
-            "reference": "urn:uuid:1f4be607-8d65-4c3a-84f1-e669b5532f3d"
+            "reference": "urn:uuid:db8296cb-cb9d-48e6-ac36-cb5518e8c376"
           }
-        ],
-        "conclusion": "Elevated circulating tumor DNA (ctDNA) markers detected in synthetic sample. Aberrant SEPT9 promoter hypermethylation and somatic mutations in KRAS and TP53 were identified in plasma cfDNA.\n\nClinical Interpretation: The presence of circulating tumor DNA with SEPT9 promoter methylation and concurrent KRAS p.G12D and TP53 p.R273H variants strongly indicates shed colorectal neoplastic DNA. Recommended next steps include: - Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions. - Staging radiology: Contrast-enhanced CT of abdomen and pelvis. - Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nRecommended Next Steps:\n- indicates shed colorectal neoplastic DNA. Recommended next steps include:\n- Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions.\n- Staging radiology: Contrast-enhanced CT of abdomen and pelvis.\n- Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nMethodology: Plasma ctDNA undergoes dual-chemistry extraction. Methylation of Septin 9 is quantified using real-time PCR. Somatic variant profiling across hotspot exons of KRAS, BRAF, and TP53 is performed using deep amplicon NGS (minimum 25,000x coverage depth) on high-throughput sequencing systems.\n\nLimitations: False-positive methylation or mutations may rarely occur due to clonal hematopoiesis of indeterminate potential (CHIP). Liquid biopsy results should be verified by endoscopic visualization and tissue histology.\n\nLaboratory Director Authorization: Dr. Arthur Sterling, MD, FCAP | Electronically Signed | CLIA ID: 00D8874123"
-      },
-      "request": {
-        "method": "POST",
-        "url": "DiagnosticReport"
+        ]
       }
     },
     {
-      "fullUrl": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78",
+      "fullUrl": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb",
       "resource": {
         "resourceType": "Patient",
-        "id": "588e9169-ebfb-40b3-bb30-810eee1a4e78",
+        "id": "6d71831c-6b0a-40c3-8a78-cfd19cd14fbb",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Brenda S. Sample</p></div>"
@@ -1430,7 +1360,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "SYN-MRN-9912048"
           }
         ],
@@ -1448,17 +1378,13 @@
         ],
         "gender": "female",
         "birthDate": "1985-09-30"
-      },
-      "request": {
-        "method": "POST",
-        "url": "Patient"
       }
     },
     {
-      "fullUrl": "urn:uuid:61ef1167-0c81-49b1-89cb-134c37ecab06",
+      "fullUrl": "urn:uuid:362fb2fe-8357-4744-a4b8-bd57c7a891b7",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "61ef1167-0c81-49b1-89cb-134c37ecab06",
+        "id": "362fb2fe-8357-4744-a4b8-bd57c7a891b7",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. Ethan Ross, MD</p></div>"
@@ -1476,23 +1402,19 @@
             "value": "9847392015"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Practitioner"
       }
     },
     {
-      "fullUrl": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961",
+      "fullUrl": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc",
       "resource": {
         "resourceType": "Organization",
-        "id": "7f336621-b1d4-46d3-9e98-f55475eff961",
+        "id": "d7dc32aa-e4ba-46b6-9b52-69415b69b2dc",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY</p></div>"
         },
         "active": true,
-        "name": "GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY (SYNTHETIC CLINICAL",
+        "name": "GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -1509,24 +1431,20 @@
             "text": "3600 Synthetic Boulevard, Suite 500, Philadelphia, PA 19100"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Organization"
       }
     },
     {
-      "fullUrl": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17",
+      "fullUrl": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f",
       "resource": {
         "resourceType": "Specimen",
-        "id": "2130fdce-bfe3-43db-bfc9-1704f1fb4b17",
+        "id": "62a158f9-8a1d-426e-82d6-19f614bb876f",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-SPEC-NGS-2098 (Whole Blood)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-SPEC-NGS-2098"
           }
         ],
@@ -1542,7 +1460,7 @@
           "text": "Whole Blood"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "collection": {
           "collectedDateTime": "2026-07-15",
@@ -1561,17 +1479,13 @@
             }
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Specimen"
       }
     },
     {
-      "fullUrl": "urn:uuid:edc01a4e-b2aa-414c-8351-1e3b64ac37eb",
+      "fullUrl": "urn:uuid:86e526db-04f6-4485-b28d-c56562c0689f",
       "resource": {
         "resourceType": "Observation",
-        "id": "edc01a4e-b2aa-414c-8351-1e3b64ac37eb",
+        "id": "86e526db-04f6-4485-b28d-c56562c0689f",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>BRCA1 Genetic Analysis:</b> Pathogenic - c.5266dupC (p.Gln1756Profs*74)</p></div>"
@@ -1599,16 +1513,16 @@
           "text": "BRCA1 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Pathogenic - c.5266dupC (p.Gln1756Profs*74)",
         "component": [
@@ -1642,17 +1556,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:d671b5d0-17c5-4814-a45b-963591ce275d",
+      "fullUrl": "urn:uuid:e9cde1cc-e76c-4f3c-9c38-10500d4f582c",
       "resource": {
         "resourceType": "Observation",
-        "id": "d671b5d0-17c5-4814-a45b-963591ce275d",
+        "id": "e9cde1cc-e76c-4f3c-9c38-10500d4f582c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>BRCA2 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -1680,16 +1590,16 @@
           "text": "BRCA2 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -1703,17 +1613,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:e2eeaf34-4bbf-422f-b384-f05f2b4783ef",
+      "fullUrl": "urn:uuid:c7b534d3-19e2-4065-a3b0-da03a7667e0b",
       "resource": {
         "resourceType": "Observation",
-        "id": "e2eeaf34-4bbf-422f-b384-f05f2b4783ef",
+        "id": "c7b534d3-19e2-4065-a3b0-da03a7667e0b",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>PALB2 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -1741,16 +1647,16 @@
           "text": "PALB2 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -1764,17 +1670,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:9793d68d-ce18-43f1-93a1-58beaf4b4426",
+      "fullUrl": "urn:uuid:fd8fa18b-4ac1-4335-b573-40f1ca2567ef",
       "resource": {
         "resourceType": "Observation",
-        "id": "9793d68d-ce18-43f1-93a1-58beaf4b4426",
+        "id": "fd8fa18b-4ac1-4335-b573-40f1ca2567ef",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>TP53 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -1802,16 +1704,16 @@
           "text": "TP53 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -1825,17 +1727,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:4897cdf0-90f4-43cc-9d64-db7c217bf1a4",
+      "fullUrl": "urn:uuid:234f92ba-5db9-458b-98e9-1899724cc54c",
       "resource": {
         "resourceType": "Observation",
-        "id": "4897cdf0-90f4-43cc-9d64-db7c217bf1a4",
+        "id": "234f92ba-5db9-458b-98e9-1899724cc54c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>CHEK2 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -1863,16 +1761,16 @@
           "text": "CHEK2 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -1886,17 +1784,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:543a34e3-6e34-4f6d-8bd8-25999511e946",
+      "fullUrl": "urn:uuid:44267a87-edcf-47d0-bd0c-c4e537b4c6b6",
       "resource": {
         "resourceType": "Observation",
-        "id": "543a34e3-6e34-4f6d-8bd8-25999511e946",
+        "id": "44267a87-edcf-47d0-bd0c-c4e537b4c6b6",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>CDH1 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -1924,16 +1818,16 @@
           "text": "CDH1 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -1947,17 +1841,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:601da015-8a2a-401c-963c-fd756c6d28aa",
+      "fullUrl": "urn:uuid:8e9b9e9e-493b-4bc4-a4d1-971e379e2c93",
       "resource": {
         "resourceType": "Observation",
-        "id": "601da015-8a2a-401c-963c-fd756c6d28aa",
+        "id": "8e9b9e9e-493b-4bc4-a4d1-971e379e2c93",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>ATM Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -1985,16 +1875,16 @@
           "text": "ATM Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -2008,17 +1898,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:c913b0f2-ad4f-4407-b22d-694bdbb52cdd",
+      "fullUrl": "urn:uuid:74e2ee6a-9bac-42a6-a635-7f31fbc6c104",
       "resource": {
         "resourceType": "Observation",
-        "id": "c913b0f2-ad4f-4407-b22d-694bdbb52cdd",
+        "id": "74e2ee6a-9bac-42a6-a635-7f31fbc6c104",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>MLH1 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -2046,16 +1932,16 @@
           "text": "MLH1 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -2069,24 +1955,20 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:3fa31b3b-b3fe-4765-8083-314072162b69",
+      "fullUrl": "urn:uuid:8fa9d8eb-88dd-4f13-96b1-735bf68699ba",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "3fa31b3b-b3fe-4765-8083-314072162b69",
+        "id": "8fa9d8eb-88dd-4f13-96b1-735bf68699ba",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Hereditary Cancer Risk 15-Gene NGS Panel</h2><p><b>Conclusion:</b> A heterozygous pathogenic frameshift variant was identified in the BRCA1 gene in this synthetic sample. No other pathogenic alterations or copy number variants were detected in the remaining 14 genes tested.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-SPEC-NGS-2098"
           }
         ],
@@ -2113,61 +1995,57 @@
           "text": "Hereditary Cancer Risk 15-Gene NGS Panel"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
-        "issued": "2026-07-24",
+        "issued": "2026-07-24T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:61ef1167-0c81-49b1-89cb-134c37ecab06"
+            "reference": "urn:uuid:362fb2fe-8357-4744-a4b8-bd57c7a891b7"
           },
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+            "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
           }
         ],
+        "conclusion": "A heterozygous pathogenic frameshift variant was identified in the BRCA1 gene in this synthetic sample. No other pathogenic alterations or copy number variants were detected in the remaining 14 genes tested.\n\nClinical Interpretation: The BRCA1 c.5266dupC (p.Gln1756Profs*74) variant is a well-characterized founder mutation in the BRCA1 tumor suppressor gene that results in premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include: - High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography. - Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40. - Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nRecommended Next Steps:\n- premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include:\n- High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography.\n- Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40.\n- Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nMethodology: Genomic DNA is extracted from whole blood. Target enrichment of all coding exons and +/- 20bp flanking intronic boundaries of 15 hereditary cancer predisposition genes is performed using custom hybridization capture probes, followed by paired-end Next-Generation Sequencing. Copy number variations (CNVs) are called using normalized read-depth algorithms.\n\nLimitations: This assay does not detect deep intronic mutations outside the targeted regions, complex chromosomal rearrangements, or low-level somatic mosaicism.\n\nLaboratory Director Authorization: Dr. Sarah Jenkins, MD, FCAP | Electronically Signed | CLIA ID: 00D7654321",
         "result": [
           {
-            "reference": "urn:uuid:edc01a4e-b2aa-414c-8351-1e3b64ac37eb"
+            "reference": "urn:uuid:86e526db-04f6-4485-b28d-c56562c0689f"
           },
           {
-            "reference": "urn:uuid:d671b5d0-17c5-4814-a45b-963591ce275d"
+            "reference": "urn:uuid:e9cde1cc-e76c-4f3c-9c38-10500d4f582c"
           },
           {
-            "reference": "urn:uuid:e2eeaf34-4bbf-422f-b384-f05f2b4783ef"
+            "reference": "urn:uuid:c7b534d3-19e2-4065-a3b0-da03a7667e0b"
           },
           {
-            "reference": "urn:uuid:9793d68d-ce18-43f1-93a1-58beaf4b4426"
+            "reference": "urn:uuid:fd8fa18b-4ac1-4335-b573-40f1ca2567ef"
           },
           {
-            "reference": "urn:uuid:4897cdf0-90f4-43cc-9d64-db7c217bf1a4"
+            "reference": "urn:uuid:234f92ba-5db9-458b-98e9-1899724cc54c"
           },
           {
-            "reference": "urn:uuid:543a34e3-6e34-4f6d-8bd8-25999511e946"
+            "reference": "urn:uuid:44267a87-edcf-47d0-bd0c-c4e537b4c6b6"
           },
           {
-            "reference": "urn:uuid:601da015-8a2a-401c-963c-fd756c6d28aa"
+            "reference": "urn:uuid:8e9b9e9e-493b-4bc4-a4d1-971e379e2c93"
           },
           {
-            "reference": "urn:uuid:c913b0f2-ad4f-4407-b22d-694bdbb52cdd"
+            "reference": "urn:uuid:74e2ee6a-9bac-42a6-a635-7f31fbc6c104"
           }
-        ],
-        "conclusion": "A heterozygous pathogenic frameshift variant was identified in the BRCA1 gene in this synthetic sample. No other pathogenic alterations or copy number variants were detected in the remaining 14 genes tested.\n\nClinical Interpretation: The BRCA1 c.5266dupC (p.Gln1756Profs*74) variant is a well-characterized founder mutation in the BRCA1 tumor suppressor gene that results in premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include: - High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography. - Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40. - Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nRecommended Next Steps:\n- premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include:\n- High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography.\n- Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40.\n- Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nMethodology: Genomic DNA is extracted from whole blood. Target enrichment of all coding exons and +/- 20bp flanking intronic boundaries of 15 hereditary cancer predisposition genes is performed using custom hybridization capture probes, followed by paired-end Next-Generation Sequencing. Copy number variations (CNVs) are called using normalized read-depth algorithms.\n\nLimitations: This assay does not detect deep intronic mutations outside the targeted regions, complex chromosomal rearrangements, or low-level somatic mosaicism.\n\nLaboratory Director Authorization: Dr. Sarah Jenkins, MD, FCAP | Electronically Signed | CLIA ID: 00D7654321"
-      },
-      "request": {
-        "method": "POST",
-        "url": "DiagnosticReport"
+        ]
       }
     },
     {
-      "fullUrl": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6",
+      "fullUrl": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa",
       "resource": {
         "resourceType": "Patient",
-        "id": "1f61844f-4826-4e30-8c92-d7bad802c4e6",
+        "id": "6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Robert T. Sample</p></div>"
@@ -2184,7 +2062,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "SYN-MRN-8849102"
           }
         ],
@@ -2202,17 +2080,13 @@
         ],
         "gender": "male",
         "birthDate": "1968-11-23"
-      },
-      "request": {
-        "method": "POST",
-        "url": "Patient"
       }
     },
     {
-      "fullUrl": "urn:uuid:c7954037-5078-4402-a360-41839c4dc8c7",
+      "fullUrl": "urn:uuid:4d586125-3597-4d0c-9833-1287517f504d",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "c7954037-5078-4402-a360-41839c4dc8c7",
+        "id": "4d586125-3597-4d0c-9833-1287517f504d",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. Marcus Vance, MD</p></div>"
@@ -2230,23 +2104,19 @@
             "value": "9982736450"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Practitioner"
       }
     },
     {
-      "fullUrl": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96",
+      "fullUrl": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a",
       "resource": {
         "resourceType": "Organization",
-        "id": "7fca8d95-8d36-4898-baf1-ae26f67fcb96",
+        "id": "1d6b795e-f5e0-4f36-8709-b66ad74eb97a",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> MOLECULAR GENOMICS REFERENCE LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> MOLECULAR GENOMICS REFERENCE LABORATORY</p></div>"
         },
         "active": true,
-        "name": "MOLECULAR GENOMICS REFERENCE LABORATORY (SYNTHETIC CLINICAL",
+        "name": "MOLECULAR GENOMICS REFERENCE LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -2263,24 +2133,20 @@
             "text": "1000 Synthetic Innovation Way, Suite 400, Fictional City, CA 94000"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Organization"
       }
     },
     {
-      "fullUrl": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9",
+      "fullUrl": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f",
       "resource": {
         "resourceType": "Specimen",
-        "id": "726f0138-b391-4d33-a783-ac1da4d817d9",
+        "id": "5c649625-8460-4b87-a503-e1e2b8603d7f",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-SPEC-MCED-4491 (Blood / Plasma)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-SPEC-MCED-4491"
           }
         ],
@@ -2296,7 +2162,7 @@
           "text": "Blood / Plasma"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "collection": {
           "collectedDateTime": "2026-08-01",
@@ -2315,17 +2181,13 @@
             }
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Specimen"
       }
     },
     {
-      "fullUrl": "urn:uuid:9e084f36-dd6f-4838-9e2b-2d8798c23386",
+      "fullUrl": "urn:uuid:8ef36839-e559-4ae3-9b75-002fc0f9a8b2",
       "resource": {
         "resourceType": "Observation",
-        "id": "9e084f36-dd6f-4838-9e2b-2d8798c23386",
+        "id": "8ef36839-e559-4ae3-9b75-002fc0f9a8b2",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Cancer Signal Status:</b> Cancer Signal Not Detected</p></div>"
@@ -2353,16 +2215,16 @@
           "text": "Cancer Signal Status"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
         "performer": [
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+          "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
         },
         "valueString": "Cancer Signal Not Detected",
         "referenceRange": [
@@ -2381,17 +2243,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:a427afda-d036-4bae-9567-12388d90e8be",
+      "fullUrl": "urn:uuid:d5f1a22b-01b1-4bf8-af90-e6d5303e4c26",
       "resource": {
         "resourceType": "Observation",
-        "id": "a427afda-d036-4bae-9567-12388d90e8be",
+        "id": "d5f1a22b-01b1-4bf8-af90-e6d5303e4c26",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Predicted Cancer Signal Origin 1:</b> None Detected</p></div>"
@@ -2419,16 +2277,16 @@
           "text": "Predicted Cancer Signal Origin 1"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
         "performer": [
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+          "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
         },
         "valueString": "None Detected",
         "referenceRange": [
@@ -2447,20 +2305,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:d285eecc-2326-4bfc-99f4-2bb5c9cfbae8",
+      "fullUrl": "urn:uuid:d78de95c-0846-4d91-8cf6-f7d0af7587d1",
       "resource": {
         "resourceType": "Observation",
-        "id": "d285eecc-2326-4bfc-99f4-2bb5c9cfbae8",
+        "id": "d78de95c-0846-4d91-8cf6-f7d0af7587d1",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>cfDNA Concentration:</b> 8.4 ng/mL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>cfDNA Concentration:</b> 8.4</p></div>"
         },
         "status": "final",
         "category": [
@@ -2477,36 +2331,41 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "cfDNA Concentration"
             }
           ],
           "text": "cfDNA Concentration"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
         "performer": [
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+          "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
         },
-        "valueString": "8.4 ng/mL",
+        "valueQuantity": {
+          "value": 8.4,
+          "unit": "ng/mL",
+          "system": "http://unitsofmeasure.org",
+          "code": "ng/mL"
+        },
         "referenceRange": [
           {
             "text": "5.0 - 25.0 ng/mL",
             "low": {
               "value": 5.0,
-              "unit": ""
+              "unit": "ng/mL"
             },
             "high": {
               "value": 25.0,
-              "unit": ""
+              "unit": "ng/mL"
             }
           }
         ],
@@ -2521,20 +2380,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:4f954fca-67b2-4331-9818-bbc9ca79f8fd",
+      "fullUrl": "urn:uuid:3a7b7e4f-c01a-49af-ae64-5be735e28ca1",
       "resource": {
         "resourceType": "Observation",
-        "id": "4f954fca-67b2-4331-9818-bbc9ca79f8fd",
+        "id": "3a7b7e4f-c01a-49af-ae64-5be735e28ca1",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Bisulfite Conversion Efficiency:</b> 99.8%</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Bisulfite Conversion Efficiency:</b> 99.8</p></div>"
         },
         "status": "final",
         "category": [
@@ -2551,32 +2406,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Bisulfite Conversion Efficiency"
             }
           ],
           "text": "Bisulfite Conversion Efficiency"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
         "performer": [
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+          "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
         },
-        "valueString": "99.8%",
+        "valueQuantity": {
+          "value": 99.8,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
         "referenceRange": [
           {
             "text": ">= 99.0%",
             "low": {
               "value": 99.0,
-              "unit": ""
+              "unit": "%"
             }
           }
         ],
@@ -2591,20 +2451,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:3ef5a968-1753-4eef-8523-5c21309d1a69",
+      "fullUrl": "urn:uuid:669d0ab1-3314-486d-a109-a34bc7fd86e1",
       "resource": {
         "resourceType": "Observation",
-        "id": "3ef5a968-1753-4eef-8523-5c21309d1a69",
+        "id": "669d0ab1-3314-486d-a109-a34bc7fd86e1",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing Coverage Depth:</b> 31,200x</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing Coverage Depth:</b> 31200.0</p></div>"
         },
         "status": "final",
         "category": [
@@ -2621,32 +2477,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Sequencing Coverage Depth"
             }
           ],
           "text": "Sequencing Coverage Depth"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
         "performer": [
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+          "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
         },
-        "valueString": "31,200x",
+        "valueQuantity": {
+          "value": 31200.0,
+          "unit": "x",
+          "system": "http://unitsofmeasure.org",
+          "code": "x"
+        },
         "referenceRange": [
           {
             "text": ">= 20,000x",
             "low": {
-              "value": 20.0,
-              "unit": ""
+              "value": 20000.0,
+              "unit": "x"
             }
           }
         ],
@@ -2661,20 +2522,16 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:c1e1271a-8468-461d-8222-586023f22950",
+      "fullUrl": "urn:uuid:34240207-a5b3-4501-8728-694695a37ce2",
       "resource": {
         "resourceType": "Observation",
-        "id": "c1e1271a-8468-461d-8222-586023f22950",
+        "id": "34240207-a5b3-4501-8728-694695a37ce2",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing QC Pass Rate:</b> 99.4%</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Sequencing QC Pass Rate:</b> 99.4</p></div>"
         },
         "status": "final",
         "category": [
@@ -2691,32 +2548,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Sequencing QC Pass Rate"
             }
           ],
           "text": "Sequencing QC Pass Rate"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
         "performer": [
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+          "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
         },
-        "valueString": "99.4%",
+        "valueQuantity": {
+          "value": 99.4,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
         "referenceRange": [
           {
             "text": ">= 95.0%",
             "low": {
               "value": 95.0,
-              "unit": ""
+              "unit": "%"
             }
           }
         ],
@@ -2731,24 +2593,20 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:df5a4735-ed9b-41c1-a249-92c18cedd391",
+      "fullUrl": "urn:uuid:fcfbaf16-5965-4bac-a283-a77d168e46a9",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "df5a4735-ed9b-41c1-a249-92c18cedd391",
+        "id": "fcfbaf16-5965-4bac-a283-a77d168e46a9",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Multi-Cancer Early Detection Screening Report</h2><p><b>Conclusion:</b> No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-SPEC-MCED-4491"
           }
         ],
@@ -2775,55 +2633,51 @@
           "text": "Multi-Cancer Early Detection Screening Report"
         },
         "subject": {
-          "reference": "urn:uuid:1f61844f-4826-4e30-8c92-d7bad802c4e6"
+          "reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"
         },
         "effectiveDateTime": "2026-08-01",
-        "issued": "2026-08-06",
+        "issued": "2026-08-06T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:c7954037-5078-4402-a360-41839c4dc8c7"
+            "reference": "urn:uuid:4d586125-3597-4d0c-9833-1287517f504d"
           },
           {
-            "reference": "urn:uuid:7fca8d95-8d36-4898-baf1-ae26f67fcb96"
+            "reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:726f0138-b391-4d33-a783-ac1da4d817d9"
+            "reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"
           }
         ],
+        "conclusion": "No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.\n\nClinical Interpretation: A 'Cancer Signal Not Detected' result indicates that the targeted cell-free DNA methylation signatures associated with 50+ cancer types were not identified at actionable thresholds in this specimen. Recommended next steps include: - Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate screening) as medically indicated. - Follow-up: Regular annual wellness examinations with primary care physician.\n\nRecommended Next Steps:\n- identified at actionable thresholds in this specimen. Recommended next steps include:\n- Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate\n- screening) as medically indicated.\n- Follow-up: Regular annual wellness examinations with primary care physician.\n\nMethodology: Plasma cfDNA is extracted and treated with targeted bisulfite conversion followed by deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Epigenetic methylation patterns are evaluated using classification models calibrated across multi-organ tissue datasets.\n\nLimitations: A negative result does not eliminate the risk of cancer. Certain indolent tumors or cancers shedding low levels of cfDNA may not be detected.\n\nLaboratory Director Authorization: Dr. Eleanor Hayes, MD, PhD, FCAP | Electronically Signed | CLIA ID: 00D9981245",
         "result": [
           {
-            "reference": "urn:uuid:9e084f36-dd6f-4838-9e2b-2d8798c23386"
+            "reference": "urn:uuid:8ef36839-e559-4ae3-9b75-002fc0f9a8b2"
           },
           {
-            "reference": "urn:uuid:a427afda-d036-4bae-9567-12388d90e8be"
+            "reference": "urn:uuid:d5f1a22b-01b1-4bf8-af90-e6d5303e4c26"
           },
           {
-            "reference": "urn:uuid:d285eecc-2326-4bfc-99f4-2bb5c9cfbae8"
+            "reference": "urn:uuid:d78de95c-0846-4d91-8cf6-f7d0af7587d1"
           },
           {
-            "reference": "urn:uuid:4f954fca-67b2-4331-9818-bbc9ca79f8fd"
+            "reference": "urn:uuid:3a7b7e4f-c01a-49af-ae64-5be735e28ca1"
           },
           {
-            "reference": "urn:uuid:3ef5a968-1753-4eef-8523-5c21309d1a69"
+            "reference": "urn:uuid:669d0ab1-3314-486d-a109-a34bc7fd86e1"
           },
           {
-            "reference": "urn:uuid:c1e1271a-8468-461d-8222-586023f22950"
+            "reference": "urn:uuid:34240207-a5b3-4501-8728-694695a37ce2"
           }
-        ],
-        "conclusion": "No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.\n\nClinical Interpretation: A 'Cancer Signal Not Detected' result indicates that the targeted cell-free DNA methylation signatures associated with 50+ cancer types were not identified at actionable thresholds in this specimen. Recommended next steps include: - Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate screening) as medically indicated. - Follow-up: Regular annual wellness examinations with primary care physician.\n\nRecommended Next Steps:\n- identified at actionable thresholds in this specimen. Recommended next steps include:\n- Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate\n- screening) as medically indicated.\n- Follow-up: Regular annual wellness examinations with primary care physician.\n\nMethodology: Plasma cfDNA is extracted and treated with targeted bisulfite conversion followed by deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Epigenetic methylation patterns are evaluated using classification models calibrated across multi-organ tissue datasets.\n\nLimitations: A negative result does not eliminate the risk of cancer. Certain indolent tumors or cancers shedding low levels of cfDNA may not be detected.\n\nLaboratory Director Authorization: Dr. Eleanor Hayes, MD, PhD, FCAP | Electronically Signed | CLIA ID: 00D9981245"
-      },
-      "request": {
-        "method": "POST",
-        "url": "DiagnosticReport"
+        ]
       }
     },
     {
-      "fullUrl": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6",
+      "fullUrl": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a",
       "resource": {
         "resourceType": "Patient",
-        "id": "62b06ea3-a35a-4973-a47b-c3e2865aeba6",
+        "id": "2369b03f-8506-4da2-b6fd-553b12cf9c5a",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Arthur B. Sample</p></div>"
@@ -2840,7 +2694,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "SYN-MRN-3341890"
           }
         ],
@@ -2858,17 +2712,13 @@
         ],
         "gender": "male",
         "birthDate": "1959-02-14"
-      },
-      "request": {
-        "method": "POST",
-        "url": "Patient"
       }
     },
     {
-      "fullUrl": "urn:uuid:0ed9a0bc-9f46-41aa-8692-31073d4cda3a",
+      "fullUrl": "urn:uuid:ec0c6c67-be53-4031-9431-70be346518d7",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "0ed9a0bc-9f46-41aa-8692-31073d4cda3a",
+        "id": "ec0c6c67-be53-4031-9431-70be346518d7",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. David Reynolds, MD</p></div>"
@@ -2886,23 +2736,19 @@
             "value": "9092837465"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Practitioner"
       }
     },
     {
-      "fullUrl": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558",
+      "fullUrl": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d",
       "resource": {
         "resourceType": "Organization",
-        "id": "88214f02-cf49-46b6-94c8-0d6541e99558",
+        "id": "5192ba7e-9abb-4076-bf7b-bd213191e38d",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> UROLOGIC BIOMARKER REFERENCE LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> UROLOGIC BIOMARKER REFERENCE LABORATORY</p></div>"
         },
         "active": true,
-        "name": "UROLOGIC BIOMARKER REFERENCE LABORATORY (SYNTHETIC CLINICAL",
+        "name": "UROLOGIC BIOMARKER REFERENCE LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -2919,24 +2765,20 @@
             "text": "7700 Synthetic Parkway, Suite 300, Minneapolis, MN 55400"
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Organization"
       }
     },
     {
-      "fullUrl": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8",
+      "fullUrl": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62",
       "resource": {
         "resourceType": "Specimen",
-        "id": "fa1271ba-5429-449b-b49f-b142da3e54f8",
+        "id": "50dbb645-cc21-4829-9645-2b8932c58f62",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-SPEC-PHI-8821 (Serum)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-SPEC-PHI-8821"
           }
         ],
@@ -2952,7 +2794,7 @@
           "text": "Serum"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "collection": {
           "collectedDateTime": "2026-08-10",
@@ -2971,17 +2813,13 @@
             }
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Specimen"
       }
     },
     {
-      "fullUrl": "urn:uuid:467dc1d0-30a5-4996-aedb-4d13201d1c89",
+      "fullUrl": "urn:uuid:ee916b78-a3b6-49e5-80aa-8552af26734b",
       "resource": {
         "resourceType": "Observation",
-        "id": "467dc1d0-30a5-4996-aedb-4d13201d1c89",
+        "id": "ee916b78-a3b6-49e5-80aa-8552af26734b",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Total PSA:</b> 5.6</p></div>"
@@ -3009,16 +2847,16 @@
           "text": "Total PSA"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "effectiveDateTime": "2026-08-10",
         "performer": [
           {
-            "reference": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558"
+            "reference": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8"
+          "reference": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62"
         },
         "valueQuantity": {
           "value": 5.6,
@@ -3050,17 +2888,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:f00c7d00-3680-4568-80b0-14c9cd78cbcf",
+      "fullUrl": "urn:uuid:c447657d-1419-4c47-a982-1a5bf56fe13c",
       "resource": {
         "resourceType": "Observation",
-        "id": "f00c7d00-3680-4568-80b0-14c9cd78cbcf",
+        "id": "c447657d-1419-4c47-a982-1a5bf56fe13c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Free PSA:</b> 0.58</p></div>"
@@ -3088,16 +2922,16 @@
           "text": "Free PSA"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "effectiveDateTime": "2026-08-10",
         "performer": [
           {
-            "reference": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558"
+            "reference": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8"
+          "reference": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62"
         },
         "valueQuantity": {
           "value": 0.58,
@@ -3121,17 +2955,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:e7c7275c-93dd-4370-a875-1b916ead7c1a",
+      "fullUrl": "urn:uuid:697c744f-55e8-4a9f-a61e-4ee8f4b59171",
       "resource": {
         "resourceType": "Observation",
-        "id": "e7c7275c-93dd-4370-a875-1b916ead7c1a",
+        "id": "697c744f-55e8-4a9f-a61e-4ee8f4b59171",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>% Free PSA:</b> 10.4</p></div>"
@@ -3159,16 +2989,16 @@
           "text": "% Free PSA"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "effectiveDateTime": "2026-08-10",
         "performer": [
           {
-            "reference": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558"
+            "reference": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8"
+          "reference": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62"
         },
         "valueQuantity": {
           "value": 10.4,
@@ -3196,17 +3026,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:6ffdf272-dd4b-46b0-9020-ed9e364268e2",
+      "fullUrl": "urn:uuid:0e967bf8-ecef-4f77-b342-87aad664c646",
       "resource": {
         "resourceType": "Observation",
-        "id": "6ffdf272-dd4b-46b0-9020-ed9e364268e2",
+        "id": "0e967bf8-ecef-4f77-b342-87aad664c646",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>[-2]proPSA:</b> 19.2</p></div>"
@@ -3234,16 +3060,16 @@
           "text": "[-2]proPSA"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "effectiveDateTime": "2026-08-10",
         "performer": [
           {
-            "reference": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558"
+            "reference": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8"
+          "reference": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62"
         },
         "valueQuantity": {
           "value": 19.2,
@@ -3267,17 +3093,13 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:e5a532e5-765f-4616-b8d7-8e8138cc41c2",
+      "fullUrl": "urn:uuid:5cbb0018-f00a-4eee-b2d9-ec913f7b1f7c",
       "resource": {
         "resourceType": "Observation",
-        "id": "e5a532e5-765f-4616-b8d7-8e8138cc41c2",
+        "id": "5cbb0018-f00a-4eee-b2d9-ec913f7b1f7c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Prostate Health Index (phi):</b> 47.8</p></div>"
@@ -3305,16 +3127,16 @@
           "text": "Prostate Health Index (phi)"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "effectiveDateTime": "2026-08-10",
         "performer": [
           {
-            "reference": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558"
+            "reference": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8"
+          "reference": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62"
         },
         "valueQuantity": {
           "value": 47.8,
@@ -3342,24 +3164,20 @@
             ]
           }
         ]
-      },
-      "request": {
-        "method": "POST",
-        "url": "Observation"
       }
     },
     {
-      "fullUrl": "urn:uuid:48d790d3-4c89-4a32-acb1-a7aeb79b1aad",
+      "fullUrl": "urn:uuid:3e836605-8816-4af1-8bac-d0405ba5e53b",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "48d790d3-4c89-4a32-acb1-a7aeb79b1aad",
+        "id": "3e836605-8816-4af1-8bac-d0405ba5e53b",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Prostate Health Index and Early Cancer Biomarker Panel</h2><p><b>Conclusion:</b> Patient has an elevated Prostate Health Index (phi = 47.8) in this synthetic test result, indicating an elevated probability (36.0% - 55.0%) of clinically significant prostate cancer (Gleason Score >= 7) on biopsy.</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Prostate Health Index and Early Cancer Biomarker Panel</h2><p><b>Conclusion:</b> Patient has an elevated Prostate Health Index (phi = 47.8) in this synthetic test result, indicating an elevated probability (36.0% - 55.0%) of clinically significant prostate cancer (Gleason Score &gt;= 7) on biopsy.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-SPEC-PHI-8821"
           }
         ],
@@ -3386,45 +3204,41 @@
           "text": "Prostate Health Index and Early Cancer Biomarker Panel"
         },
         "subject": {
-          "reference": "urn:uuid:62b06ea3-a35a-4973-a47b-c3e2865aeba6"
+          "reference": "urn:uuid:2369b03f-8506-4da2-b6fd-553b12cf9c5a"
         },
         "effectiveDateTime": "2026-08-10",
-        "issued": "2026-08-12",
+        "issued": "2026-08-12T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:0ed9a0bc-9f46-41aa-8692-31073d4cda3a"
+            "reference": "urn:uuid:ec0c6c67-be53-4031-9431-70be346518d7"
           },
           {
-            "reference": "urn:uuid:88214f02-cf49-46b6-94c8-0d6541e99558"
+            "reference": "urn:uuid:5192ba7e-9abb-4076-bf7b-bd213191e38d"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:fa1271ba-5429-449b-b49f-b142da3e54f8"
+            "reference": "urn:uuid:50dbb645-cc21-4829-9645-2b8932c58f62"
           }
         ],
+        "conclusion": "Patient has an elevated Prostate Health Index (phi = 47.8) in this synthetic test result, indicating an elevated probability (36.0% - 55.0%) of clinically significant prostate cancer (Gleason Score >= 7) on biopsy.\n\nClinical Interpretation: The Prostate Health Index is calculated via the formula: phi = ([-2]proPSA / Free PSA) * sqrt(Total PSA). A phi value >= 36.0 is associated with a 36.0% to 55.0% probability of cancer on biopsy. In men aged 50 and older with total PSA in the 4.0 to 10.0 ng/mL diagnostic gray zone, this elevated score provides clinical justification for mpMRI and targeted prostate biopsy. - Multiparametric prostate MRI (mpMRI): 3-Tesla pelvic mpMRI with PI-RADS scoring. - Urology consult: Referral for MRI-fusion targeted and systematic transperineal or transrectal prostate biopsy.\n\nRecommended Next Steps:\n- % to 55.0% probability of cancer on biopsy. In men aged 50 and older with total PSA in the 4.0 to 10.0 ng/mL diagnostic gray zone, this elevated\n- score provides clinical justification for mpMRI and targeted prostate biopsy.\n- Multiparametric prostate MRI (mpMRI): 3-Tesla pelvic mpMRI with PI-RADS scoring.\n- Urology consult: Referral for MRI-fusion targeted and systematic transperineal or transrectal prostate biopsy.\n\nMethodology: Total PSA, Free PSA, and [-2]proPSA are quantitatively measured in serum using automated chemiluminescent immunoassay analyzers calibrated against WHO standards. The phi score is derived mathematically.\n\nLimitations: phi results should be evaluated in conjunction with digital rectal examination (DRE), prostate volume, family history, and clinical risk factors.\n\nLaboratory Director Authorization: Dr. Keith Carlson, MD, FCAP | Electronically Signed | CLIA ID: 00D1122334",
         "result": [
           {
-            "reference": "urn:uuid:467dc1d0-30a5-4996-aedb-4d13201d1c89"
+            "reference": "urn:uuid:ee916b78-a3b6-49e5-80aa-8552af26734b"
           },
           {
-            "reference": "urn:uuid:f00c7d00-3680-4568-80b0-14c9cd78cbcf"
+            "reference": "urn:uuid:c447657d-1419-4c47-a982-1a5bf56fe13c"
           },
           {
-            "reference": "urn:uuid:e7c7275c-93dd-4370-a875-1b916ead7c1a"
+            "reference": "urn:uuid:697c744f-55e8-4a9f-a61e-4ee8f4b59171"
           },
           {
-            "reference": "urn:uuid:6ffdf272-dd4b-46b0-9020-ed9e364268e2"
+            "reference": "urn:uuid:0e967bf8-ecef-4f77-b342-87aad664c646"
           },
           {
-            "reference": "urn:uuid:e5a532e5-765f-4616-b8d7-8e8138cc41c2"
+            "reference": "urn:uuid:5cbb0018-f00a-4eee-b2d9-ec913f7b1f7c"
           }
-        ],
-        "conclusion": "Patient has an elevated Prostate Health Index (phi = 47.8) in this synthetic test result, indicating an elevated probability (36.0% - 55.0%) of clinically significant prostate cancer (Gleason Score >= 7) on biopsy.\n\nClinical Interpretation: The Prostate Health Index is calculated via the formula: phi = ([-2]proPSA / Free PSA) * sqrt(Total PSA). A phi value >= 36.0 is associated with a 36.0% to 55.0% probability of cancer on biopsy. In men aged 50 and older with total PSA in the 4.0 to 10.0 ng/mL diagnostic gray zone, this elevated score provides clinical justification for mpMRI and targeted prostate biopsy. - Multiparametric prostate MRI (mpMRI): 3-Tesla pelvic mpMRI with PI-RADS scoring. - Urology consult: Referral for MRI-fusion targeted and systematic transperineal or transrectal prostate biopsy.\n\nRecommended Next Steps:\n- % to 55.0% probability of cancer on biopsy. In men aged 50 and older with total PSA in the 4.0 to 10.0 ng/mL diagnostic gray zone, this elevated\n- score provides clinical justification for mpMRI and targeted prostate biopsy.\n- Multiparametric prostate MRI (mpMRI): 3-Tesla pelvic mpMRI with PI-RADS scoring.\n- Urology consult: Referral for MRI-fusion targeted and systematic transperineal or transrectal prostate biopsy.\n\nMethodology: Total PSA, Free PSA, and [-2]proPSA are quantitatively measured in serum using automated chemiluminescent immunoassay analyzers calibrated against WHO standards. The phi score is derived mathematically.\n\nLimitations: phi results should be evaluated in conjunction with digital rectal examination (DRE), prostate volume, family history, and clinical risk factors.\n\nLaboratory Director Authorization: Dr. Keith Carlson, MD, FCAP | Electronically Signed | CLIA ID: 00D1122334"
-      },
-      "request": {
-        "method": "POST",
-        "url": "DiagnosticReport"
+        ]
       }
     }
   ]

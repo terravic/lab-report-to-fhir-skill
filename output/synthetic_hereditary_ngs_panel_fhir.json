@@ -1,14 +1,14 @@
 {
   "resourceType": "Bundle",
-  "id": "341ab6a0-b794-44a2-bde2-2f0e1e36ebd4",
+  "id": "9855bbbf-0b8b-408f-aab5-3cb638d495c9",
   "type": "transaction",
-  "timestamp": "2026-09-24T20:49:52Z",
+  "timestamp": "2026-12-05T03:59:10Z",
   "entry": [
     {
-      "fullUrl": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78",
+      "fullUrl": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb",
       "resource": {
         "resourceType": "Patient",
-        "id": "588e9169-ebfb-40b3-bb30-810eee1a4e78",
+        "id": "6d71831c-6b0a-40c3-8a78-cfd19cd14fbb",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Brenda S. Sample</p></div>"
@@ -25,7 +25,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "SYN-MRN-9912048"
           }
         ],
@@ -50,10 +50,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:61ef1167-0c81-49b1-89cb-134c37ecab06",
+      "fullUrl": "urn:uuid:362fb2fe-8357-4744-a4b8-bd57c7a891b7",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "61ef1167-0c81-49b1-89cb-134c37ecab06",
+        "id": "362fb2fe-8357-4744-a4b8-bd57c7a891b7",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. Ethan Ross, MD</p></div>"
@@ -78,16 +78,16 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961",
+      "fullUrl": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc",
       "resource": {
         "resourceType": "Organization",
-        "id": "7f336621-b1d4-46d3-9e98-f55475eff961",
+        "id": "d7dc32aa-e4ba-46b6-9b52-69415b69b2dc",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY</p></div>"
         },
         "active": true,
-        "name": "GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY (SYNTHETIC CLINICAL",
+        "name": "GENOMIC PATHOLOGY DIAGNOSTIC LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -111,17 +111,17 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17",
+      "fullUrl": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f",
       "resource": {
         "resourceType": "Specimen",
-        "id": "2130fdce-bfe3-43db-bfc9-1704f1fb4b17",
+        "id": "62a158f9-8a1d-426e-82d6-19f614bb876f",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-SPEC-NGS-2098 (Whole Blood)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-SPEC-NGS-2098"
           }
         ],
@@ -137,7 +137,7 @@
           "text": "Whole Blood"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "collection": {
           "collectedDateTime": "2026-07-15",
@@ -163,10 +163,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:edc01a4e-b2aa-414c-8351-1e3b64ac37eb",
+      "fullUrl": "urn:uuid:86e526db-04f6-4485-b28d-c56562c0689f",
       "resource": {
         "resourceType": "Observation",
-        "id": "edc01a4e-b2aa-414c-8351-1e3b64ac37eb",
+        "id": "86e526db-04f6-4485-b28d-c56562c0689f",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>BRCA1 Genetic Analysis:</b> Pathogenic - c.5266dupC (p.Gln1756Profs*74)</p></div>"
@@ -194,16 +194,16 @@
           "text": "BRCA1 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Pathogenic - c.5266dupC (p.Gln1756Profs*74)",
         "component": [
@@ -244,10 +244,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:d671b5d0-17c5-4814-a45b-963591ce275d",
+      "fullUrl": "urn:uuid:e9cde1cc-e76c-4f3c-9c38-10500d4f582c",
       "resource": {
         "resourceType": "Observation",
-        "id": "d671b5d0-17c5-4814-a45b-963591ce275d",
+        "id": "e9cde1cc-e76c-4f3c-9c38-10500d4f582c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>BRCA2 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -275,16 +275,16 @@
           "text": "BRCA2 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -305,10 +305,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:e2eeaf34-4bbf-422f-b384-f05f2b4783ef",
+      "fullUrl": "urn:uuid:c7b534d3-19e2-4065-a3b0-da03a7667e0b",
       "resource": {
         "resourceType": "Observation",
-        "id": "e2eeaf34-4bbf-422f-b384-f05f2b4783ef",
+        "id": "c7b534d3-19e2-4065-a3b0-da03a7667e0b",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>PALB2 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -336,16 +336,16 @@
           "text": "PALB2 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -366,10 +366,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:9793d68d-ce18-43f1-93a1-58beaf4b4426",
+      "fullUrl": "urn:uuid:fd8fa18b-4ac1-4335-b573-40f1ca2567ef",
       "resource": {
         "resourceType": "Observation",
-        "id": "9793d68d-ce18-43f1-93a1-58beaf4b4426",
+        "id": "fd8fa18b-4ac1-4335-b573-40f1ca2567ef",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>TP53 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -397,16 +397,16 @@
           "text": "TP53 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -427,10 +427,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:4897cdf0-90f4-43cc-9d64-db7c217bf1a4",
+      "fullUrl": "urn:uuid:234f92ba-5db9-458b-98e9-1899724cc54c",
       "resource": {
         "resourceType": "Observation",
-        "id": "4897cdf0-90f4-43cc-9d64-db7c217bf1a4",
+        "id": "234f92ba-5db9-458b-98e9-1899724cc54c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>CHEK2 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -458,16 +458,16 @@
           "text": "CHEK2 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -488,10 +488,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:543a34e3-6e34-4f6d-8bd8-25999511e946",
+      "fullUrl": "urn:uuid:44267a87-edcf-47d0-bd0c-c4e537b4c6b6",
       "resource": {
         "resourceType": "Observation",
-        "id": "543a34e3-6e34-4f6d-8bd8-25999511e946",
+        "id": "44267a87-edcf-47d0-bd0c-c4e537b4c6b6",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>CDH1 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -519,16 +519,16 @@
           "text": "CDH1 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -549,10 +549,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:601da015-8a2a-401c-963c-fd756c6d28aa",
+      "fullUrl": "urn:uuid:8e9b9e9e-493b-4bc4-a4d1-971e379e2c93",
       "resource": {
         "resourceType": "Observation",
-        "id": "601da015-8a2a-401c-963c-fd756c6d28aa",
+        "id": "8e9b9e9e-493b-4bc4-a4d1-971e379e2c93",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>ATM Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -580,16 +580,16 @@
           "text": "ATM Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -610,10 +610,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:c913b0f2-ad4f-4407-b22d-694bdbb52cdd",
+      "fullUrl": "urn:uuid:74e2ee6a-9bac-42a6-a635-7f31fbc6c104",
       "resource": {
         "resourceType": "Observation",
-        "id": "c913b0f2-ad4f-4407-b22d-694bdbb52cdd",
+        "id": "74e2ee6a-9bac-42a6-a635-7f31fbc6c104",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>MLH1 Genetic Analysis:</b> Negative / No Pathogenic Variant</p></div>"
@@ -641,16 +641,16 @@
           "text": "MLH1 Genetic Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
         "performer": [
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+          "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
         },
         "valueString": "Negative / No Pathogenic Variant",
         "interpretation": [
@@ -671,17 +671,17 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:3fa31b3b-b3fe-4765-8083-314072162b69",
+      "fullUrl": "urn:uuid:8fa9d8eb-88dd-4f13-96b1-735bf68699ba",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "3fa31b3b-b3fe-4765-8083-314072162b69",
+        "id": "8fa9d8eb-88dd-4f13-96b1-735bf68699ba",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Hereditary Cancer Risk 15-Gene NGS Panel</h2><p><b>Conclusion:</b> A heterozygous pathogenic frameshift variant was identified in the BRCA1 gene in this synthetic sample. No other pathogenic alterations or copy number variants were detected in the remaining 14 genes tested.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-SPEC-NGS-2098"
           }
         ],
@@ -708,50 +708,50 @@
           "text": "Hereditary Cancer Risk 15-Gene NGS Panel"
         },
         "subject": {
-          "reference": "urn:uuid:588e9169-ebfb-40b3-bb30-810eee1a4e78"
+          "reference": "urn:uuid:6d71831c-6b0a-40c3-8a78-cfd19cd14fbb"
         },
         "effectiveDateTime": "2026-07-15",
-        "issued": "2026-07-24",
+        "issued": "2026-07-24T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:61ef1167-0c81-49b1-89cb-134c37ecab06"
+            "reference": "urn:uuid:362fb2fe-8357-4744-a4b8-bd57c7a891b7"
           },
           {
-            "reference": "urn:uuid:7f336621-b1d4-46d3-9e98-f55475eff961"
+            "reference": "urn:uuid:d7dc32aa-e4ba-46b6-9b52-69415b69b2dc"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:2130fdce-bfe3-43db-bfc9-1704f1fb4b17"
+            "reference": "urn:uuid:62a158f9-8a1d-426e-82d6-19f614bb876f"
           }
         ],
+        "conclusion": "A heterozygous pathogenic frameshift variant was identified in the BRCA1 gene in this synthetic sample. No other pathogenic alterations or copy number variants were detected in the remaining 14 genes tested.\n\nClinical Interpretation: The BRCA1 c.5266dupC (p.Gln1756Profs*74) variant is a well-characterized founder mutation in the BRCA1 tumor suppressor gene that results in premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include: - High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography. - Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40. - Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nRecommended Next Steps:\n- premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include:\n- High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography.\n- Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40.\n- Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nMethodology: Genomic DNA is extracted from whole blood. Target enrichment of all coding exons and +/- 20bp flanking intronic boundaries of 15 hereditary cancer predisposition genes is performed using custom hybridization capture probes, followed by paired-end Next-Generation Sequencing. Copy number variations (CNVs) are called using normalized read-depth algorithms.\n\nLimitations: This assay does not detect deep intronic mutations outside the targeted regions, complex chromosomal rearrangements, or low-level somatic mosaicism.\n\nLaboratory Director Authorization: Dr. Sarah Jenkins, MD, FCAP | Electronically Signed | CLIA ID: 00D7654321",
         "result": [
           {
-            "reference": "urn:uuid:edc01a4e-b2aa-414c-8351-1e3b64ac37eb"
+            "reference": "urn:uuid:86e526db-04f6-4485-b28d-c56562c0689f"
           },
           {
-            "reference": "urn:uuid:d671b5d0-17c5-4814-a45b-963591ce275d"
+            "reference": "urn:uuid:e9cde1cc-e76c-4f3c-9c38-10500d4f582c"
           },
           {
-            "reference": "urn:uuid:e2eeaf34-4bbf-422f-b384-f05f2b4783ef"
+            "reference": "urn:uuid:c7b534d3-19e2-4065-a3b0-da03a7667e0b"
           },
           {
-            "reference": "urn:uuid:9793d68d-ce18-43f1-93a1-58beaf4b4426"
+            "reference": "urn:uuid:fd8fa18b-4ac1-4335-b573-40f1ca2567ef"
           },
           {
-            "reference": "urn:uuid:4897cdf0-90f4-43cc-9d64-db7c217bf1a4"
+            "reference": "urn:uuid:234f92ba-5db9-458b-98e9-1899724cc54c"
           },
           {
-            "reference": "urn:uuid:543a34e3-6e34-4f6d-8bd8-25999511e946"
+            "reference": "urn:uuid:44267a87-edcf-47d0-bd0c-c4e537b4c6b6"
           },
           {
-            "reference": "urn:uuid:601da015-8a2a-401c-963c-fd756c6d28aa"
+            "reference": "urn:uuid:8e9b9e9e-493b-4bc4-a4d1-971e379e2c93"
           },
           {
-            "reference": "urn:uuid:c913b0f2-ad4f-4407-b22d-694bdbb52cdd"
+            "reference": "urn:uuid:74e2ee6a-9bac-42a6-a635-7f31fbc6c104"
           }
-        ],
-        "conclusion": "A heterozygous pathogenic frameshift variant was identified in the BRCA1 gene in this synthetic sample. No other pathogenic alterations or copy number variants were detected in the remaining 14 genes tested.\n\nClinical Interpretation: The BRCA1 c.5266dupC (p.Gln1756Profs*74) variant is a well-characterized founder mutation in the BRCA1 tumor suppressor gene that results in premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include: - High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography. - Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40. - Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nRecommended Next Steps:\n- premature protein truncation, confirming Hereditary Breast and Ovarian Cancer (HBOC) syndrome. Recommended next steps include:\n- High-risk breast surveillance: Annual contrast-enhanced breast MRI starting at age 25-30, alternating with annual mammography.\n- Ovarian cancer risk reduction: Consultation regarding risk-reducing bilateral salpingo-oophorectomy (RRSO) between ages 35-40.\n- Cascade genetic testing: Inform and offer targeted variant testing to all at-risk first-degree relatives.\n\nMethodology: Genomic DNA is extracted from whole blood. Target enrichment of all coding exons and +/- 20bp flanking intronic boundaries of 15 hereditary cancer predisposition genes is performed using custom hybridization capture probes, followed by paired-end Next-Generation Sequencing. Copy number variations (CNVs) are called using normalized read-depth algorithms.\n\nLimitations: This assay does not detect deep intronic mutations outside the targeted regions, complex chromosomal rearrangements, or low-level somatic mosaicism.\n\nLaboratory Director Authorization: Dr. Sarah Jenkins, MD, FCAP | Electronically Signed | CLIA ID: 00D7654321"
+        ]
       },
       "request": {
         "method": "POST",

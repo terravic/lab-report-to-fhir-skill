@@ -1,14 +1,14 @@
 {
   "resourceType": "Bundle",
-  "id": "778344d6-b30c-4c99-a52d-ab9ad69c8b93",
+  "id": "18aa1fd5-369c-4992-b97c-043e4cf7b8ca",
   "type": "transaction",
-  "timestamp": "2026-09-24T20:49:52Z",
+  "timestamp": "2026-12-05T03:59:09Z",
   "entry": [
     {
-      "fullUrl": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a",
+      "fullUrl": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261",
       "resource": {
         "resourceType": "Patient",
-        "id": "adce980b-ee9e-4d81-a807-f49288ff841a",
+        "id": "e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> Harold K. Sample</p></div>"
@@ -25,7 +25,7 @@
                 }
               ]
             },
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/mrn",
             "value": "SYN-MRN-5529184"
           }
         ],
@@ -50,10 +50,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:dc7facad-ff05-4fb8-abf7-fc7a6043dc6d",
+      "fullUrl": "urn:uuid:e6befbc0-6576-450b-96f8-30b08cdc37ba",
       "resource": {
         "resourceType": "Practitioner",
-        "id": "dc7facad-ff05-4fb8-abf7-fc7a6043dc6d",
+        "id": "e6befbc0-6576-450b-96f8-30b08cdc37ba",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> Dr. Sophia Alvarez, MD</p></div>"
@@ -78,16 +78,16 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea",
+      "fullUrl": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a",
       "resource": {
         "resourceType": "Organization",
-        "id": "f423ecbd-7984-4db3-9d94-a7c39e2419ea",
+        "id": "396bfe2d-1291-417e-b983-92a17260b12a",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> ONCOLOGY MOLECULAR REFERENCE LABORATORY (SYNTHETIC CLINICAL</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> ONCOLOGY MOLECULAR REFERENCE LABORATORY</p></div>"
         },
         "active": true,
-        "name": "ONCOLOGY MOLECULAR REFERENCE LABORATORY (SYNTHETIC CLINICAL",
+        "name": "ONCOLOGY MOLECULAR REFERENCE LABORATORY",
         "identifier": [
           {
             "system": "urn:oid:2.16.840.1.113883.4.7",
@@ -111,17 +111,17 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4",
+      "fullUrl": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935",
       "resource": {
         "resourceType": "Specimen",
-        "id": "f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4",
+        "id": "c7ea00db-2422-4d52-ac8d-b84904b69935",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> SYN-SPEC-CRC-7731 (Blood / Plasma)</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/specimen-id",
             "value": "SYN-SPEC-CRC-7731"
           }
         ],
@@ -137,7 +137,7 @@
           "text": "Blood / Plasma"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "collection": {
           "collectedDateTime": "2026-07-28",
@@ -163,10 +163,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:38d755ec-cd76-452f-9ec5-202b4a90d024",
+      "fullUrl": "urn:uuid:db0e3fb4-a9a4-4748-b7aa-f656e4c57806",
       "resource": {
         "resourceType": "Observation",
-        "id": "38d755ec-cd76-452f-9ec5-202b4a90d024",
+        "id": "db0e3fb4-a9a4-4748-b7aa-f656e4c57806",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>SEPT9 Methylation:</b> Positive</p></div>"
@@ -194,16 +194,16 @@
           "text": "SEPT9 Methylation"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "Positive",
         "referenceRange": [
@@ -229,10 +229,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:507b8457-f4eb-4680-aae6-1be9d5cb0e33",
+      "fullUrl": "urn:uuid:cc8aa6b7-0072-4c72-a647-329c15a893b2",
       "resource": {
         "resourceType": "Observation",
-        "id": "507b8457-f4eb-4680-aae6-1be9d5cb0e33",
+        "id": "cc8aa6b7-0072-4c72-a647-329c15a893b2",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>KRAS Mutation Analysis:</b> p.G12D (VAF: 1.8%)</p></div>"
@@ -260,16 +260,16 @@
           "text": "KRAS Mutation Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "p.G12D (VAF: 1.8%)",
         "component": [
@@ -290,8 +290,7 @@
           {
             "text": "Not Detected (< 0.05% VAF)",
             "high": {
-              "value": 0.05,
-              "unit": ""
+              "value": 0.05
             }
           }
         ],
@@ -313,10 +312,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:1e0efb70-a325-4de1-b531-6781fd2d3358",
+      "fullUrl": "urn:uuid:eec99b54-82e0-4238-8a55-358399eece23",
       "resource": {
         "resourceType": "Observation",
-        "id": "1e0efb70-a325-4de1-b531-6781fd2d3358",
+        "id": "eec99b54-82e0-4238-8a55-358399eece23",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>BRAF Mutation Analysis:</b> Not Detected</p></div>"
@@ -344,24 +343,23 @@
           "text": "BRAF Mutation Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "Not Detected",
         "referenceRange": [
           {
             "text": "Not Detected (< 0.05% VAF)",
             "high": {
-              "value": 0.05,
-              "unit": ""
+              "value": 0.05
             }
           }
         ],
@@ -383,10 +381,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:96bf39b2-32f8-462f-bd76-73a7967ade89",
+      "fullUrl": "urn:uuid:5e7676c3-ef9e-4384-91b1-e3ef5f509873",
       "resource": {
         "resourceType": "Observation",
-        "id": "96bf39b2-32f8-462f-bd76-73a7967ade89",
+        "id": "5e7676c3-ef9e-4384-91b1-e3ef5f509873",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>TP53 Mutation Analysis:</b> p.R273H (VAF: 2.3%)</p></div>"
@@ -414,16 +412,16 @@
           "text": "TP53 Mutation Analysis"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "p.R273H (VAF: 2.3%)",
         "component": [
@@ -444,8 +442,7 @@
           {
             "text": "Not Detected (< 0.05% VAF)",
             "high": {
-              "value": 0.05,
-              "unit": ""
+              "value": 0.05
             }
           }
         ],
@@ -467,13 +464,13 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:338f0b5e-5f31-490e-818d-06b0cff2f4c3",
+      "fullUrl": "urn:uuid:02090606-cb8b-4c99-a7a9-1eefd65e8289",
       "resource": {
         "resourceType": "Observation",
-        "id": "338f0b5e-5f31-490e-818d-06b0cff2f4c3",
+        "id": "02090606-cb8b-4c99-a7a9-1eefd65e8289",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Total ctDNA Fraction:</b> 2.1%</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Total ctDNA Fraction:</b> 2.1</p></div>"
         },
         "status": "final",
         "category": [
@@ -490,32 +487,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Total ctDNA Fraction"
             }
           ],
           "text": "Total ctDNA Fraction"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
-        "valueString": "2.1%",
+        "valueQuantity": {
+          "value": 2.1,
+          "unit": "%",
+          "system": "http://unitsofmeasure.org",
+          "code": "%"
+        },
         "referenceRange": [
           {
             "text": "< 0.1%",
             "high": {
               "value": 0.1,
-              "unit": ""
+              "unit": "%"
             }
           }
         ],
@@ -537,10 +539,10 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:75bcbcd1-a601-42cf-982d-b395435d71a3",
+      "fullUrl": "urn:uuid:dd8bbca5-8944-468e-b5dd-4c9f94129975",
       "resource": {
         "resourceType": "Observation",
-        "id": "75bcbcd1-a601-42cf-982d-b395435d71a3",
+        "id": "dd8bbca5-8944-468e-b5dd-4c9f94129975",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Microsatellite Instability (MSI):</b> MSI-Stable (MSS)</p></div>"
@@ -568,16 +570,16 @@
           "text": "Microsatellite Instability (MSI)"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
         "valueString": "MSI-Stable (MSS)",
         "referenceRange": [
@@ -603,13 +605,13 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:1f4be607-8d65-4c3a-84f1-e669b5532f3d",
+      "fullUrl": "urn:uuid:db8296cb-cb9d-48e6-ac36-cb5518e8c376",
       "resource": {
         "resourceType": "Observation",
-        "id": "1f4be607-8d65-4c3a-84f1-e669b5532f3d",
+        "id": "db8296cb-cb9d-48e6-ac36-cb5518e8c376",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Tumor Mutational Burden (TMB):</b> 4.2 mut/Mb</p></div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Tumor Mutational Burden (TMB):</b> 4.2</p></div>"
         },
         "status": "final",
         "category": [
@@ -626,32 +628,37 @@
         "code": {
           "coding": [
             {
-              "system": "http://loinc.org",
-              "code": "11502-2",
+              "system": "http://example.org/fhir/CodeSystem/local-lab-codes",
+              "code": "LOCAL",
               "display": "Tumor Mutational Burden (TMB)"
             }
           ],
           "text": "Tumor Mutational Burden (TMB)"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
         "performer": [
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": {
-          "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+          "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
         },
-        "valueString": "4.2 mut/Mb",
+        "valueQuantity": {
+          "value": 4.2,
+          "unit": "mut/Mb",
+          "system": "http://unitsofmeasure.org",
+          "code": "mut/Mb"
+        },
         "referenceRange": [
           {
             "text": "< 10.0 mut/Mb",
             "high": {
               "value": 10.0,
-              "unit": ""
+              "unit": "mut/Mb"
             }
           }
         ],
@@ -673,17 +680,17 @@
       }
     },
     {
-      "fullUrl": "urn:uuid:a58be37f-de14-4000-bd73-3f240f86ed3a",
+      "fullUrl": "urn:uuid:6bc69914-cbd8-45bb-804e-5ad652f3156c",
       "resource": {
         "resourceType": "DiagnosticReport",
-        "id": "a58be37f-de14-4000-bd73-3f240f86ed3a",
+        "id": "6bc69914-cbd8-45bb-804e-5ad652f3156c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>Liquid Biopsy Colorectal ctDNA Early Screening Report</h2><p><b>Conclusion:</b> Elevated circulating tumor DNA (ctDNA) markers detected in synthetic sample. Aberrant SEPT9 promoter hypermethylation and somatic mutations in KRAS and TP53 were identified in plasma cfDNA.</p></div>"
         },
         "identifier": [
           {
-            "system": "urn:ietf:rfc:3986",
+            "system": "http://example.org/fhir/sid/report-accession",
             "value": "SYN-SPEC-CRC-7731"
           }
         ],
@@ -710,47 +717,47 @@
           "text": "Liquid Biopsy Colorectal ctDNA Early Screening Report"
         },
         "subject": {
-          "reference": "urn:uuid:adce980b-ee9e-4d81-a807-f49288ff841a"
+          "reference": "urn:uuid:e11ab3e3-1bdb-4bc4-99e1-d4db4a2be261"
         },
         "effectiveDateTime": "2026-07-28",
-        "issued": "2026-08-04",
+        "issued": "2026-08-04T00:00:00Z",
         "performer": [
           {
-            "reference": "urn:uuid:dc7facad-ff05-4fb8-abf7-fc7a6043dc6d"
+            "reference": "urn:uuid:e6befbc0-6576-450b-96f8-30b08cdc37ba"
           },
           {
-            "reference": "urn:uuid:f423ecbd-7984-4db3-9d94-a7c39e2419ea"
+            "reference": "urn:uuid:396bfe2d-1291-417e-b983-92a17260b12a"
           }
         ],
         "specimen": [
           {
-            "reference": "urn:uuid:f144dc24-3aa1-4257-9ba9-d1a6ccd49eb4"
+            "reference": "urn:uuid:c7ea00db-2422-4d52-ac8d-b84904b69935"
           }
         ],
+        "conclusion": "Elevated circulating tumor DNA (ctDNA) markers detected in synthetic sample. Aberrant SEPT9 promoter hypermethylation and somatic mutations in KRAS and TP53 were identified in plasma cfDNA.\n\nClinical Interpretation: The presence of circulating tumor DNA with SEPT9 promoter methylation and concurrent KRAS p.G12D and TP53 p.R273H variants strongly indicates shed colorectal neoplastic DNA. Recommended next steps include: - Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions. - Staging radiology: Contrast-enhanced CT of abdomen and pelvis. - Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nRecommended Next Steps:\n- indicates shed colorectal neoplastic DNA. Recommended next steps include:\n- Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions.\n- Staging radiology: Contrast-enhanced CT of abdomen and pelvis.\n- Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nMethodology: Plasma ctDNA undergoes dual-chemistry extraction. Methylation of Septin 9 is quantified using real-time PCR. Somatic variant profiling across hotspot exons of KRAS, BRAF, and TP53 is performed using deep amplicon NGS (minimum 25,000x coverage depth) on high-throughput sequencing systems.\n\nLimitations: False-positive methylation or mutations may rarely occur due to clonal hematopoiesis of indeterminate potential (CHIP). Liquid biopsy results should be verified by endoscopic visualization and tissue histology.\n\nLaboratory Director Authorization: Dr. Arthur Sterling, MD, FCAP | Electronically Signed | CLIA ID: 00D8874123",
         "result": [
           {
-            "reference": "urn:uuid:38d755ec-cd76-452f-9ec5-202b4a90d024"
+            "reference": "urn:uuid:db0e3fb4-a9a4-4748-b7aa-f656e4c57806"
           },
           {
-            "reference": "urn:uuid:507b8457-f4eb-4680-aae6-1be9d5cb0e33"
+            "reference": "urn:uuid:cc8aa6b7-0072-4c72-a647-329c15a893b2"
           },
           {
-            "reference": "urn:uuid:1e0efb70-a325-4de1-b531-6781fd2d3358"
+            "reference": "urn:uuid:eec99b54-82e0-4238-8a55-358399eece23"
           },
           {
-            "reference": "urn:uuid:96bf39b2-32f8-462f-bd76-73a7967ade89"
+            "reference": "urn:uuid:5e7676c3-ef9e-4384-91b1-e3ef5f509873"
           },
           {
-            "reference": "urn:uuid:338f0b5e-5f31-490e-818d-06b0cff2f4c3"
+            "reference": "urn:uuid:02090606-cb8b-4c99-a7a9-1eefd65e8289"
           },
           {
-            "reference": "urn:uuid:75bcbcd1-a601-42cf-982d-b395435d71a3"
+            "reference": "urn:uuid:dd8bbca5-8944-468e-b5dd-4c9f94129975"
           },
           {
-            "reference": "urn:uuid:1f4be607-8d65-4c3a-84f1-e669b5532f3d"
+            "reference": "urn:uuid:db8296cb-cb9d-48e6-ac36-cb5518e8c376"
           }
-        ],
-        "conclusion": "Elevated circulating tumor DNA (ctDNA) markers detected in synthetic sample. Aberrant SEPT9 promoter hypermethylation and somatic mutations in KRAS and TP53 were identified in plasma cfDNA.\n\nClinical Interpretation: The presence of circulating tumor DNA with SEPT9 promoter methylation and concurrent KRAS p.G12D and TP53 p.R273H variants strongly indicates shed colorectal neoplastic DNA. Recommended next steps include: - Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions. - Staging radiology: Contrast-enhanced CT of abdomen and pelvis. - Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nRecommended Next Steps:\n- indicates shed colorectal neoplastic DNA. Recommended next steps include:\n- Diagnostic colonoscopy: High-definition mucosal inspection with targeted biopsy of any identified lesions.\n- Staging radiology: Contrast-enhanced CT of abdomen and pelvis.\n- Therapeutic note: The KRAS p.G12D mutation confers resistance to anti-EGFR antibody therapies (e.g. cetuximab, panitumumab).\n\nMethodology: Plasma ctDNA undergoes dual-chemistry extraction. Methylation of Septin 9 is quantified using real-time PCR. Somatic variant profiling across hotspot exons of KRAS, BRAF, and TP53 is performed using deep amplicon NGS (minimum 25,000x coverage depth) on high-throughput sequencing systems.\n\nLimitations: False-positive methylation or mutations may rarely occur due to clonal hematopoiesis of indeterminate potential (CHIP). Liquid biopsy results should be verified by endoscopic visualization and tissue histology.\n\nLaboratory Director Authorization: Dr. Arthur Sterling, MD, FCAP | Electronically Signed | CLIA ID: 00D8874123"
+        ]
       },
       "request": {
         "method": "POST",

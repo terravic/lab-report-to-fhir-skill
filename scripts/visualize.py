@@ -7,12 +7,14 @@ Usage:
 """
 
 import os
+from pathlib import Path
 import sys
 import json
 import argparse
 
-if "." not in sys.path:
-    sys.path.insert(0, ".")
+REPO_ROOT = str(Path(__file__).resolve().parent.parent)
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
 
 from src.visualizer import generate_html_dashboard, open_in_browser
 from src.parser import parse_lab_report_file
@@ -27,20 +29,31 @@ def main():
 
     args = parser.parse_args()
 
-    if not os.path.exists(args.input_file):
+    if not os.path.isfile(args.input_file):
         print(f"Error: Input file '{args.input_file}' does not exist.", file=sys.stderr)
         sys.exit(1)
 
     ext = os.path.splitext(args.input_file)[1].lower()
     if ext == ".json":
-        with open(args.input_file, "r", encoding="utf-8") as f:
-            bundle = json.load(f)
+        try:
+            with open(args.input_file, "r", encoding="utf-8-sig") as f:
+                bundle = json.load(f)
+        except (OSError, json.JSONDecodeError) as e:
+            print(f"Error reading JSON '{args.input_file}': {e}", file=sys.stderr)
+            sys.exit(1)
+        if not isinstance(bundle, dict) or bundle.get("resourceType") != "Bundle" or not isinstance(bundle.get("entry"), list):
+            print(f"Error: '{args.input_file}' is not a valid FHIR Bundle JSON object.", file=sys.stderr)
+            sys.exit(1)
         print(f"Loaded FHIR JSON bundle from: {args.input_file}")
     elif ext == ".pdf":
-        print(f"Extracting clinical data from: {args.input_file}")
-        parsed_data = parse_lab_report_file(args.input_file)
-        bundle = convert_parsed_data_to_fhir(parsed_data)
-        print(f"Converted {args.input_file} into FHIR Bundle ({len(bundle.get('entry', []))} resources).")
+        try:
+            print(f"Extracting clinical data from: {args.input_file}")
+            parsed_data = parse_lab_report_file(args.input_file)
+            bundle = convert_parsed_data_to_fhir(parsed_data)
+            print(f"Converted {args.input_file} into FHIR Bundle ({len(bundle.get('entry', []))} resources).")
+        except (OSError, ValueError, RuntimeError) as e:
+            print(f"Error converting PDF '{args.input_file}': {e}", file=sys.stderr)
+            sys.exit(1)
     else:
         print(f"Error: Unsupported file format '{ext}'. Expected .json or .pdf.", file=sys.stderr)
         sys.exit(1)
@@ -48,9 +61,9 @@ def main():
     html_path = generate_html_dashboard(bundle=bundle, output_html_path=args.output)
     print(f"Generated report-specific Web UI dashboard at: {html_path}")
 
-    # Also sync to skills directory if default
-    if args.output == "ui/fhir_viewer.html":
-        skills_ui_path = "skills/lab-report-to-fhir/ui/fhir_viewer.html"
+    # Also sync to skills directory if targeting the default viewer path
+    if os.path.normpath(args.output) == os.path.normpath("ui/fhir_viewer.html") and os.path.isdir("skills/lab-report-to-fhir"):
+        skills_ui_path = os.path.join("skills", "lab-report-to-fhir", "ui", "fhir_viewer.html")
         generate_html_dashboard(bundle=bundle, output_html_path=skills_ui_path)
 
     if not args.no_open:

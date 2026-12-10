@@ -3,10 +3,17 @@ FHIR Builder Module.
 Constructs valid HL7 FHIR R4 JSON resources and Bundles from structured laboratory data.
 """
 
+import html
+import math
 import re
 import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
+
+_FHIR_INSTANT_RE = re.compile(
+    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
+)
+_NUM_PAT = r'(\d+(?:,\d{3})*(?:\.\d+)?)(?!\.\d)'
 
 
 def generate_uuid() -> str:
@@ -19,16 +26,31 @@ def get_current_iso_timestamp() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _to_fhir_instant(raw_date: Optional[str]) -> str:
+    """Converts an ISO date or instant string into a valid HL7 FHIR R4 instant."""
+    if not raw_date or not isinstance(raw_date, str):
+        return get_current_iso_timestamp()
+    s = raw_date.strip()
+    if _FHIR_INSTANT_RE.fullmatch(s):
+        return s
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2}', s):
+        return f"{s}T00:00:00Z"
+    return get_current_iso_timestamp()
+
+
+def _parse_finite_float(raw_num: str) -> Optional[float]:
+    """Parses a comma-formatted numeric token into a finite float, or None."""
+    try:
+        val = float(raw_num.replace(",", ""))
+    except ValueError:
+        return None
+    return val if math.isfinite(val) else None
+
+
 def map_panel_loinc(report_title: str) -> Dict[str, str]:
     """Maps a report title to standard LOINC coding."""
     title_lower = report_title.lower() if report_title else ""
-    
-    if any(k in title_lower for k in ["cancer signal", "early detection", "mced"]):
-        return {
-            "code": "94076-7",
-            "display": "Cancer signal methylation analysis in cell-free DNA panel",
-            "system": "http://loinc.org"
-        }
+
     if any(k in title_lower for k in ["liquid biopsy", "ctdna", "colorectal", "sept9"]):
         return {
             "code": "94078-3",
@@ -45,6 +67,12 @@ def map_panel_loinc(report_title: str) -> Dict[str, str]:
         return {
             "code": "72305-6",
             "display": "Prostate Health Index and PSA sub-fractions panel",
+            "system": "http://loinc.org"
+        }
+    if any(k in title_lower for k in ["cancer signal", "early detection", "mced"]):
+        return {
+            "code": "94076-7",
+            "display": "Cancer signal methylation analysis in cell-free DNA panel",
             "system": "http://loinc.org"
         }
         
@@ -95,7 +123,13 @@ class FHIRBundleBuilder:
     Specimen, Observation(s), and DiagnosticReport resources.
     """
 
+    SUPPORTED_BUNDLE_TYPES = {"transaction", "collection", "batch"}
+
     def __init__(self, parsed_data: Dict[str, Any], bundle_type: str = "transaction"):
+        if bundle_type not in self.SUPPORTED_BUNDLE_TYPES:
+            raise ValueError(
+                f"Unsupported bundle_type '{bundle_type}'. Expected one of: {sorted(self.SUPPORTED_BUNDLE_TYPES)}."
+            )
         self.data = parsed_data
         self.bundle_type = bundle_type
         
@@ -109,7 +143,7 @@ class FHIRBundleBuilder:
     def build_patient(self) -> Dict[str, Any]:
         """Builds FHIR R4 Patient resource."""
         patient_info = self.data.get("patient", {})
-        name_str = patient_info.get("name") or "Unknown Patient"
+        name_str = (patient_info.get("name") or "").strip() or "Unknown Patient"
         
         # Split name into given and family names
         name_parts = name_str.split()
@@ -119,13 +153,21 @@ class FHIRBundleBuilder:
         else:
             family_name = name_str
             given_names = []
+
+        name_entry: Dict[str, Any] = {
+            "use": "official",
+            "text": name_str,
+            "family": family_name
+        }
+        if given_names:
+            name_entry["given"] = given_names
             
         patient_resource: Dict[str, Any] = {
             "resourceType": "Patient",
             "id": self.patient_uuid,
             "text": {
                 "status": "generated",
-                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> {name_str}</p></div>"
+                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Patient:</b> {html.escape(str(name_str))}</p></div>"
             },
             "identifier": [
                 {
@@ -139,19 +181,12 @@ class FHIRBundleBuilder:
                             }
                         ]
                     },
-                    "system": "urn:ietf:rfc:3986",
+                    "system": "http://example.org/fhir/sid/mrn",
                     "value": patient_info.get("patient_id") or f"MRN-{self.patient_uuid[:8]}"
                 }
             ],
             "active": True,
-            "name": [
-                {
-                    "use": "official",
-                    "text": name_str,
-                    "family": family_name,
-                    "given": given_names
-                }
-            ],
+            "name": [name_entry],
             "gender": patient_info.get("gender") or "unknown"
         }
         
@@ -175,7 +210,7 @@ class FHIRBundleBuilder:
             "id": self.practitioner_uuid,
             "text": {
                 "status": "generated",
-                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> {name_str}</p></div>"
+                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Practitioner:</b> {html.escape(str(name_str))}</p></div>"
             },
             "active": True,
             "name": [
@@ -207,7 +242,7 @@ class FHIRBundleBuilder:
             "id": self.org_uuid,
             "text": {
                 "status": "generated",
-                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> {facility_name}</p></div>"
+                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Laboratory:</b> {html.escape(str(facility_name))}</p></div>"
             },
             "active": True,
             "name": facility_name,
@@ -247,11 +282,14 @@ class FHIRBundleBuilder:
             "id": self.specimen_uuid,
             "text": {
                 "status": "generated",
-                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> {specimen_id} ({spec_type})</p></div>"
+                "div": (
+                    f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>Specimen ID:</b> "
+                    f"{html.escape(str(specimen_id))} ({html.escape(str(spec_type))})</p></div>"
+                )
             },
             "identifier": [
                 {
-                    "system": "urn:ietf:rfc:3986",
+                    "system": "http://example.org/fhir/sid/specimen-id",
                     "value": specimen_id
                 }
             ],
@@ -271,11 +309,12 @@ class FHIRBundleBuilder:
                 "collectedDateTime": collection_date
             }
             if spec_info.get("volume"):
-                vol_str = spec_info["volume"]
-                vol_num_m = re.search(r'([0-9\.]+)', vol_str)
-                if vol_num_m:
+                vol_str = str(spec_info["volume"])
+                vol_num_m = re.search(_NUM_PAT, vol_str)
+                vol_val = _parse_finite_float(vol_num_m.group(1)) if vol_num_m else None
+                if vol_val is not None:
                     coll_obj["quantity"] = {
-                        "value": float(vol_num_m.group(1)),
+                        "value": vol_val,
                         "unit": "mL",
                         "system": "http://unitsofmeasure.org",
                         "code": "mL"
@@ -307,7 +346,12 @@ class FHIRBundleBuilder:
         
         for item in parsed_obs:
             obs_uuid = generate_uuid()
-            code = item.get("code") or "11502-2"
+            code = str(item.get("code") or "LOCAL").strip() or "LOCAL"
+            code_system = item.get("code_system") or (
+                "http://loinc.org"
+                if re.fullmatch(r'\d+-\d', code)
+                else "http://example.org/fhir/CodeSystem/local-lab-codes"
+            )
             display = item.get("display") or item.get("test_name") or "Laboratory Observation"
             test_name = item.get("test_name") or display
             val = item.get("value")
@@ -318,7 +362,10 @@ class FHIRBundleBuilder:
                 "id": obs_uuid,
                 "text": {
                     "status": "generated",
-                    "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>{test_name}:</b> {val}</p></div>"
+                    "div": (
+                        f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p><b>{html.escape(str(test_name))}:</b> "
+                        f"{html.escape(str(val))}</p></div>"
+                    )
                 },
                 "status": "final",
                 "category": [
@@ -335,7 +382,7 @@ class FHIRBundleBuilder:
                 "code": {
                     "coding": [
                         {
-                            "system": "http://loinc.org",
+                            "system": code_system,
                             "code": code,
                             "display": display
                         }
@@ -356,53 +403,77 @@ class FHIRBundleBuilder:
                 }
             }
             
-            # Add Value (Quantity, String, or Component)
-            if val_type == "quantity" and isinstance(val, (int, float)):
-                unit = item.get("unit") or ""
-                obs_resource["valueQuantity"] = {
-                    "value": float(val),
-                    "unit": unit,
-                    "system": "http://unitsofmeasure.org",
-                    "code": unit if unit != "{score}" else "{score}"
-                }
+            # Add Value (Quantity or String) — guard against bool (subclass of int) and non-finite floats
+            if (
+                val_type == "quantity"
+                and isinstance(val, (int, float))
+                and not isinstance(val, bool)
+                and math.isfinite(val)
+            ):
+                unit = (item.get("unit") or "").strip()
+                vq: Dict[str, Any] = {"value": float(val)}
+                if unit:
+                    vq.update({
+                        "unit": unit,
+                        "system": "http://unitsofmeasure.org",
+                        "code": unit
+                    })
+                obs_resource["valueQuantity"] = vq
             else:
-                obs_resource["valueString"] = str(val)
+                val_str = str(val).strip() if val is not None else ""
+                obs_resource["valueString"] = val_str or "N/A"
                 
             # Add Component if available (e.g. CSO accuracy frequency, VAF, HGVS, Zygosity)
             if item.get("component"):
                 components = []
                 comp_data = item["component"]
                 for comp_k, comp_v in comp_data.items():
+                    comp_str = str(comp_v).strip() if comp_v is not None else ""
+                    if not comp_str:
+                        continue
                     components.append({
                         "code": {
                             "text": comp_k.replace('_', ' ').title()
                         },
-                        "valueString": str(comp_v)
+                        "valueString": comp_str
                     })
-                obs_resource["component"] = components
+                if components:
+                    obs_resource["component"] = components
 
             # Add Reference Range with parsed low/high quantities if numeric
             if item.get("reference_range"):
-                ref_text = str(item["reference_range"])
-                ref_obj: Dict[str, Any] = {"text": ref_text}
-                unit_str = item.get("unit") or ""
-                
-                # Range pattern: "0.0 - 4.0"
-                range_match = re.search(r'([0-9\.]+)\s*-\s*([0-9\.]+)', ref_text)
-                # Less than pattern: "< 27.0" or "<= 27.0"
-                less_match = re.search(r'<[=\s]*([0-9\.]+)', ref_text)
-                # Greater than pattern: "> 25.0" or ">= 25.0"
-                greater_match = re.search(r'>[=\s]*([0-9\.]+)', ref_text)
-                
-                if range_match:
-                    ref_obj["low"] = {"value": float(range_match.group(1)), "unit": unit_str}
-                    ref_obj["high"] = {"value": float(range_match.group(2)), "unit": unit_str}
-                elif less_match:
-                    ref_obj["high"] = {"value": float(less_match.group(1)), "unit": unit_str}
-                elif greater_match:
-                    ref_obj["low"] = {"value": float(greater_match.group(1)), "unit": unit_str}
-                    
-                obs_resource["referenceRange"] = [ref_obj]
+                ref_text = str(item["reference_range"]).strip()
+                if ref_text:
+                    ref_obj: Dict[str, Any] = {"text": ref_text}
+                    unit_str = (item.get("unit") or "").strip()
+
+                    def _mk_bound(num_val: float) -> Dict[str, Any]:
+                        bound: Dict[str, Any] = {"value": num_val}
+                        if unit_str:
+                            bound["unit"] = unit_str
+                        return bound
+
+                    range_match = re.search(rf'{_NUM_PAT}\s*-\s*{_NUM_PAT}', ref_text)
+                    less_match = re.search(rf'<[=\s]*{_NUM_PAT}', ref_text)
+                    greater_match = re.search(rf'>[=\s]*{_NUM_PAT}', ref_text)
+
+                    if range_match:
+                        low_v = _parse_finite_float(range_match.group(1))
+                        high_v = _parse_finite_float(range_match.group(2))
+                        if low_v is not None:
+                            ref_obj["low"] = _mk_bound(low_v)
+                        if high_v is not None:
+                            ref_obj["high"] = _mk_bound(high_v)
+                    elif less_match:
+                        high_v = _parse_finite_float(less_match.group(1))
+                        if high_v is not None:
+                            ref_obj["high"] = _mk_bound(high_v)
+                    elif greater_match:
+                        low_v = _parse_finite_float(greater_match.group(1))
+                        if low_v is not None:
+                            ref_obj["low"] = _mk_bound(low_v)
+
+                    obs_resource["referenceRange"] = [ref_obj]
                 
             # Add Interpretation Flag
             interp_code = item.get("interpretation")
@@ -432,7 +503,7 @@ class FHIRBundleBuilder:
         spec_info = self.data.get("specimen", {})
         facility_info = self.data.get("facility", {})
         effective_date = spec_info.get("collection_date") or spec_info.get("report_date") or get_current_iso_timestamp()
-        issued_date = spec_info.get("report_date") or get_current_iso_timestamp()
+        issued_date = _to_fhir_instant(spec_info.get("report_date"))
         
         summary_result = self.data.get("summary_result", {})
         conclusion_text = summary_result.get("conclusion") or summary_result.get("result_text") or "Diagnostic report complete."
@@ -470,11 +541,14 @@ class FHIRBundleBuilder:
             "id": self.report_uuid,
             "text": {
                 "status": "generated",
-                "div": f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>{report_title}</h2><p><b>Conclusion:</b> {conclusion_text}</p></div>"
+                "div": (
+                    f"<div xmlns=\"http://www.w3.org/1999/xhtml\"><h2>{html.escape(str(report_title))}</h2>"
+                    f"<p><b>Conclusion:</b> {html.escape(str(conclusion_text))}</p></div>"
+                )
             },
             "identifier": [
                 {
-                    "system": "urn:ietf:rfc:3986",
+                    "system": "http://example.org/fhir/sid/report-accession",
                     "value": spec_info.get("specimen_id") or f"REP-{self.report_uuid[:8]}"
                 }
             ],
@@ -505,14 +579,16 @@ class FHIRBundleBuilder:
                     "reference": f"urn:uuid:{self.specimen_uuid}"
                 }
             ],
-            "result": [
+            "conclusion": full_conclusion
+        }
+
+        if observation_resources:
+            diag_report["result"] = [
                 {
                     "reference": f"urn:uuid:{obs['id']}"
                 }
                 for obs in observation_resources
-            ],
-            "conclusion": full_conclusion
-        }
+            ]
         
         return diag_report
 
@@ -538,7 +614,7 @@ class FHIRBundleBuilder:
                 "fullUrl": f"urn:uuid:{res['id']}",
                 "resource": res
             }
-            if self.bundle_type == "transaction":
+            if self.bundle_type in {"transaction", "batch"}:
                 entry_obj["request"] = {
                     "method": "POST",
                     "url": res["resourceType"]
