@@ -1,7 +1,6 @@
 """Unit tests for FHIR R4 validator."""
 import copy
-import pytest
-from src.fhir_validator import validate_fhir_bundle, FHIRValidator
+from src.fhir_validator import validate_fhir_bundle
 
 
 def _make_valid_transaction_bundle():

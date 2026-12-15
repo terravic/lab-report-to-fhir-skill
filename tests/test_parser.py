@@ -1,6 +1,5 @@
 """Unit tests for lab report parsing and entity extraction."""
 from pathlib import Path
-import pytest
 from src.parser import (
     normalize_date,
     normalize_gender,

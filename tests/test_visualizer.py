@@ -1,12 +1,10 @@
 """Unit tests for Report-Specific Web UI HTML Dashboard Generator."""
 
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
-import tempfile
 import webbrowser
 import pytest
 
@@ -19,75 +17,56 @@ REPORTS_DIR = REPO_ROOT / "reports"
 OUTPUT_DIR = REPO_ROOT / "output"
 
 
-def test_generate_report_specific_web_ui_cancer_report():
-    parsed = parse_lab_report_file(str(REPORTS_DIR / "synthetic_cancer_lab_report.pdf"))
+def _render_report_html(pdf_name: str, out_html: Path) -> str:
+    parsed = parse_lab_report_file(str(REPORTS_DIR / pdf_name))
     bundle = convert_parsed_data_to_fhir(parsed)
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        out_html = os.path.join(tmpdir, "cancer_report_dashboard.html")
-        res_path = generate_html_dashboard(bundle=bundle, output_html_path=out_html)
-
-        assert os.path.exists(res_path)
-        with open(res_path, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        assert "<!DOCTYPE html>" in content
-        assert "HL7 FHIR Clinical Diagnostic Report" in content
-        assert "Jane Q. Sample" in content
-        assert "Cancer Signal Status" in content
-        assert 'id="clinical-dashboard"' in content
-        assert 'id="fhir-inspector"' in content
-        assert 'id="biomarkers-list"' in content
-        assert 'id="recommendations-list"' in content
-        assert 'id="btn-theme-toggle"' in content
-        assert 'id="biomarker-search"' in content
-        assert 'id="file-input"' in content
-        assert "synthetic-banner" not in content
-
-        assert 'id="sample-select"' not in content
-        assert 'id="preset-selector"' not in content
-        assert 'SAMPLE_PRESETS' not in content
-        assert 'switchSample' not in content
+    res_path = generate_html_dashboard(bundle=bundle, output_html_path=str(out_html))
+    assert Path(res_path).exists()
+    return Path(res_path).read_text(encoding="utf-8")
 
 
-def test_generate_report_specific_web_ui_colorectal_report():
-    parsed = parse_lab_report_file(str(REPORTS_DIR / "synthetic_colorectal_ctdna.pdf"))
-    bundle = convert_parsed_data_to_fhir(parsed)
+def test_generate_report_specific_web_ui_cancer_report(tmp_path):
+    content = _render_report_html("synthetic_cancer_lab_report.pdf", tmp_path / "cancer_report_dashboard.html")
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        out_html = os.path.join(tmpdir, "colorectal_report_dashboard.html")
-        res_path = generate_html_dashboard(bundle=bundle, output_html_path=out_html)
+    assert "<!DOCTYPE html>" in content
+    assert "HL7 FHIR Clinical Diagnostic Report" in content
+    assert "Jane Q. Sample" in content
+    assert "Cancer Signal Status" in content
+    assert 'id="clinical-dashboard"' in content
+    assert 'id="fhir-inspector"' in content
+    assert 'id="biomarkers-list"' in content
+    assert 'id="recommendations-list"' in content
+    assert 'id="btn-theme-toggle"' in content
+    assert 'id="biomarker-search"' in content
+    assert 'id="file-input"' in content
+    assert "synthetic-banner" not in content
 
-        assert os.path.exists(res_path)
-        with open(res_path, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        assert "Harold K. Sample" in content
-        assert "SEPT9" in content
-        assert "KRAS" in content
-        assert "Jane Q. Sample" not in content
-        assert "Brenda S. Sample" not in content
-        assert 'id="sample-select"' not in content
+    assert 'id="sample-select"' not in content
+    assert 'id="preset-selector"' not in content
+    assert 'SAMPLE_PRESETS' not in content
+    assert 'switchSample' not in content
 
 
-def test_generate_report_specific_web_ui_prostate_report():
-    parsed = parse_lab_report_file(str(REPORTS_DIR / "synthetic_prostate_phi_panel.pdf"))
-    bundle = convert_parsed_data_to_fhir(parsed)
+def test_generate_report_specific_web_ui_colorectal_report(tmp_path):
+    content = _render_report_html("synthetic_colorectal_ctdna.pdf", tmp_path / "colorectal_report_dashboard.html")
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        out_html = os.path.join(tmpdir, "prostate_report_dashboard.html")
-        res_path = generate_html_dashboard(bundle=bundle, output_html_path=out_html)
+    assert "Harold K. Sample" in content
+    assert "SEPT9" in content
+    assert "KRAS" in content
+    assert "Jane Q. Sample" not in content
+    assert "Brenda S. Sample" not in content
+    assert 'id="sample-select"' not in content
 
-        assert os.path.exists(res_path)
-        with open(res_path, "r", encoding="utf-8") as f:
-            content = f.read()
 
-        assert "Arthur B. Sample" in content
-        assert "Total PSA" in content
-        assert "Prostate Health Index" in content
-        assert 'class="gauge-bar-track"' in content
-        assert "Jane Q. Sample" not in content
-        assert 'id="sample-select"' not in content
+def test_generate_report_specific_web_ui_prostate_report(tmp_path):
+    content = _render_report_html("synthetic_prostate_phi_panel.pdf", tmp_path / "prostate_report_dashboard.html")
+
+    assert "Arthur B. Sample" in content
+    assert "Total PSA" in content
+    assert "Prostate Health Index" in content
+    assert 'class="gauge-bar-track"' in content
+    assert "Jane Q. Sample" not in content
+    assert 'id="sample-select"' not in content
 
 
 def test_visualizer_escapes_script_breakout_in_embedded_json(tmp_path):

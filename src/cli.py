@@ -6,13 +6,20 @@ Converts single or batch PDF lab reports into HL7 FHIR R4 JSON bundles.
 import argparse
 import json
 import os
+from pathlib import Path
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.parser import parse_lab_report_file
 from src.fhir_builder import convert_parsed_data_to_fhir
 from src.fhir_validator import validate_fhir_bundle
 from src.visualizer import generate_html_dashboard, open_in_browser
+
+
+def _default_output_path(pdf_path: str, output_dir: str) -> str:
+    """Builds the default `<slug>_fhir.json` output path under `output_dir`."""
+    base_name = os.path.splitext(os.path.basename(pdf_path))[0]
+    return os.path.join(output_dir, f"{base_name.lower().replace(' ', '_')}_fhir.json")
 
 
 def process_single_file(
@@ -28,22 +35,20 @@ def process_single_file(
         raise FileNotFoundError(f"Input file not found: {pdf_path}")
     if output_path and os.path.isdir(output_path):
         raise IsADirectoryError(f"Output path is an existing directory: {output_path}")
-        
+
     print(f"Processing: {pdf_path}")
     parsed = parse_lab_report_file(pdf_path)
     bundle = convert_parsed_data_to_fhir(parsed, bundle_type=bundle_type)
-    
+
     if validate:
         val_result = validate_fhir_bundle(bundle)
         if not val_result["is_valid"]:
             print(f"Validation Error for {pdf_path}: {val_result['errors']}", file=sys.stderr)
             raise ValueError(f"FHIR validation failed for {pdf_path}: {val_result['errors']}")
         print(f"Validated OK: {val_result['resource_counts']}")
-            
+
     if output_path:
-        parent_dir = os.path.dirname(output_path)
-        if parent_dir:
-            os.makedirs(parent_dir, exist_ok=True)
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
             if compact:
                 json.dump(bundle, f, separators=(',', ':'), allow_nan=False)
@@ -55,7 +60,7 @@ def process_single_file(
         html_path = generate_html_dashboard(bundle=bundle, output_html_path="ui/fhir_viewer.html")
         print(f"Generated Web UI dashboard at: {html_path}")
         open_in_browser(html_path)
-        
+
     return bundle
 
 
@@ -70,33 +75,41 @@ def process_directory(
     """Processes all PDF files in a directory and returns per-file status records."""
     if not os.path.isdir(input_dir):
         raise NotADirectoryError(f"Input directory not found: {input_dir}")
-        
+
     os.makedirs(output_dir, exist_ok=True)
-    pdf_files = sorted(
-        os.path.join(input_dir, fn)
-        for fn in os.listdir(input_dir)
-        if fn.lower().endswith(".pdf") and os.path.isfile(os.path.join(input_dir, fn))
-    )
-    
+    with os.scandir(input_dir) as entries:
+        pdf_files = sorted(
+            entry.path
+            for entry in entries
+            if entry.name.lower().endswith(".pdf") and entry.is_file()
+        )
+
     if not pdf_files:
         print(f"No PDF files found in {input_dir}", file=sys.stderr)
         return []
-        
+
     print(f"Found {len(pdf_files)} PDF file(s) in {input_dir}")
     summary: List[Dict[str, Any]] = []
-    
+    first_view_target: Optional[Tuple[str, Dict[str, Any]]] = None
+
     for pdf in pdf_files:
-        base_name = os.path.splitext(os.path.basename(pdf))[0]
-        clean_name = base_name.lower().replace(" ", "_") + "_fhir.json"
-        out_file = os.path.join(output_dir, clean_name)
-        
+        out_file = _default_output_path(pdf, output_dir)
         try:
-            bundle = process_single_file(pdf, out_file, bundle_type=bundle_type, validate=validate, compact=compact, view=False)
+            bundle = process_single_file(
+                pdf,
+                out_file,
+                bundle_type=bundle_type,
+                validate=validate,
+                compact=compact,
+                view=False,
+            )
             summary.append({"file": pdf, "status": "SUCCESS", "output": out_file, "entries": len(bundle.get("entry", []))})
+            if view and first_view_target is None:
+                first_view_target = (pdf, bundle)
         except Exception as e:
-            print(f"Failed processing {pdf}: {str(e)}", file=sys.stderr)
+            print(f"Failed processing {pdf}: {e}", file=sys.stderr)
             summary.append({"file": pdf, "status": "FAILED", "error": str(e)})
-            
+
     print("\n--- Batch Processing Summary ---")
     for item in summary:
         if item["status"] == "SUCCESS":
@@ -104,14 +117,11 @@ def process_directory(
         else:
             print(f"  [FAILED]  {os.path.basename(item['file'])}: {item['error']}")
 
-    if view and summary:
-        first_success = next((s for s in summary if s["status"] == "SUCCESS"), None)
-        if first_success:
-            with open(first_success["output"], "r", encoding="utf-8-sig") as f:
-                first_bundle = json.load(f)
-            html_path = generate_html_dashboard(bundle=first_bundle, output_html_path="ui/fhir_viewer.html")
-            print(f"Generated Web UI dashboard for {os.path.basename(first_success['file'])} at: {html_path}")
-            open_in_browser(html_path)
+    if first_view_target is not None:
+        first_pdf, first_bundle = first_view_target
+        html_path = generate_html_dashboard(bundle=first_bundle, output_html_path="ui/fhir_viewer.html")
+        print(f"Generated Web UI dashboard for {os.path.basename(first_pdf)} at: {html_path}")
+        open_in_browser(html_path)
 
     return summary
 
@@ -126,12 +136,12 @@ def main():
     parser.add_argument("--no-validate", action="store_true", help="Disable schema and referential validation.")
     parser.add_argument("--compact", action="store_true", help="Output compact minified JSON instead of indented JSON.")
     parser.add_argument("--view", "--ui", action="store_true", help="Launch interactive Web UI dashboard in web browser after conversion.")
-    
+
     args = parser.parse_args()
-    
+
     try:
         if os.path.isdir(args.input):
-            out_dir = args.output if args.output else "output"
+            out_dir = args.output or "output"
             summary = process_directory(
                 args.input,
                 out_dir,
@@ -143,10 +153,7 @@ def main():
             if not summary or any(item["status"] != "SUCCESS" for item in summary):
                 sys.exit(1)
         else:
-            out_path = args.output
-            if not out_path:
-                base_name = os.path.splitext(os.path.basename(args.input))[0]
-                out_path = f"output/{base_name.lower().replace(' ', '_')}_fhir.json"
+            out_path = args.output or _default_output_path(args.input, "output")
             process_single_file(
                 args.input,
                 out_path,
@@ -155,7 +162,7 @@ def main():
                 compact=args.compact,
                 view=args.view,
             )
-    except (FileNotFoundError, NotADirectoryError, IsADirectoryError, ValueError, RuntimeError, OSError) as e:
+    except (OSError, ValueError, RuntimeError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
