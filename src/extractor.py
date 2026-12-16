@@ -71,13 +71,45 @@ def _extract_pdf_with_fallback(
         import pdfplumber
         with pdfplumber.open(pdf_path) as pdf:
             return plumber_extractor(pdf)
+    except (FileNotFoundError, IsADirectoryError, PermissionError):
+        raise
     except Exception:
-        try:
-            import pypdf
-            reader = pypdf.PdfReader(pdf_path)
-            return pypdf_extractor(reader)
-        except Exception as e:
-            raise RuntimeError(f"Failed to {err_context}: {e}") from e
+        pass
+
+    try:
+        import pypdf
+        with open(pdf_path, "rb") as f:
+            return pypdf_extractor(pypdf.PdfReader(f))
+    except Exception as e:
+        raise RuntimeError(f"Failed to {err_context}: {e}") from e
+
+
+def _extract_plumber_text_pages(pdf: Any) -> List[str]:
+    pages: List[str] = []
+    for page in pdf.pages:
+        pages.append(page.extract_text(layout=True) or page.extract_text() or "")
+        flush_cache = getattr(page, "flush_cache", None)
+        if flush_cache is not None:
+            flush_cache()
+    return pages
+
+
+def _build_structured_pages(pages: Any, *, include_tables: bool) -> List[Dict[str, Any]]:
+    structured: List[Dict[str, Any]] = []
+    for idx, page in enumerate(pages, start=1):
+        raw_text = page.extract_text() or ""
+        tables = (page.extract_tables() or []) if include_tables else []
+        structured.append({
+            "page_number": idx,
+            "raw_text": raw_text,
+            "cleaned_text": clean_extracted_text(raw_text),
+            "tables": tables,
+        })
+        if include_tables:
+            flush_cache = getattr(page, "flush_cache", None)
+            if flush_cache is not None:
+                flush_cache()
+    return structured
 
 
 def extract_text_from_pdf(pdf_path: str) -> str:
@@ -92,9 +124,7 @@ def extract_text_from_pdf(pdf_path: str) -> str:
     """
     extracted_pages = _extract_pdf_with_fallback(
         pdf_path,
-        plumber_extractor=lambda pdf: [
-            page.extract_text(layout=True) or page.extract_text() or "" for page in pdf.pages
-        ],
+        plumber_extractor=_extract_plumber_text_pages,
         pypdf_extractor=lambda reader: [page.extract_text() or "" for page in reader.pages],
         err_context="extract text from PDF",
     )
@@ -111,33 +141,9 @@ def extract_structured_pages(pdf_path: str) -> List[Dict[str, Any]]:
     Returns:
         List of dicts containing page_number, raw_text, cleaned_text, and extracted tables.
     """
-    def _from_plumber(pdf: Any) -> List[Dict[str, Any]]:
-        pages: List[Dict[str, Any]] = []
-        for idx, page in enumerate(pdf.pages, start=1):
-            raw_text = page.extract_text() or ""
-            pages.append({
-                "page_number": idx,
-                "raw_text": raw_text,
-                "cleaned_text": clean_extracted_text(raw_text),
-                "tables": page.extract_tables() or [],
-            })
-        return pages
-
-    def _from_pypdf(reader: Any) -> List[Dict[str, Any]]:
-        pages: List[Dict[str, Any]] = []
-        for idx, page in enumerate(reader.pages, start=1):
-            raw_text = page.extract_text() or ""
-            pages.append({
-                "page_number": idx,
-                "raw_text": raw_text,
-                "cleaned_text": clean_extracted_text(raw_text),
-                "tables": [],
-            })
-        return pages
-
     return _extract_pdf_with_fallback(
         pdf_path,
-        plumber_extractor=_from_plumber,
-        pypdf_extractor=_from_pypdf,
+        plumber_extractor=lambda pdf: _build_structured_pages(pdf.pages, include_tables=True),
+        pypdf_extractor=lambda reader: _build_structured_pages(reader.pages, include_tables=False),
         err_context="extract structured pages from PDF",
     )

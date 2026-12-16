@@ -4,12 +4,13 @@ Validates structural integrity, required fields, coding systems, and referential
 """
 
 import argparse
+from collections import Counter
 from datetime import date
 import json
 import os
 import re
 import sys
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, AbstractSet, Dict, List, Optional, Set, Tuple
 
 _FHIR_INSTANT_RE = re.compile(
     r'^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])'
@@ -27,16 +28,28 @@ def _is_valid_calendar_date(ymd: str) -> bool:
         return False
 
 
+def is_valid_fhir_instant(value: str) -> bool:
+    """Returns True if `value` is a valid HL7 FHIR R4 instant with a real calendar date."""
+    return bool(_FHIR_INSTANT_RE.fullmatch(value)) and _is_valid_calendar_date(value[:10])
+
+
 class FHIRValidator:
     """
     Validates HL7 FHIR R4 Bundles and clinical diagnostic resources.
     """
 
-    ALLOWED_GENDERS = {"male", "female", "other", "unknown"}
-    ALLOWED_DIAG_STATUS = {"registered", "partial", "preliminary", "final", "amended", "corrected", "appended", "cancelled", "entered-in-error", "unknown"}
-    ALLOWED_OBS_STATUS = {"registered", "preliminary", "final", "amended", "corrected", "cancelled", "entered-in-error", "unknown"}
-    ALLOWED_BUNDLE_TYPES = {"document", "message", "transaction", "transaction-response", "batch", "batch-response", "history", "searchset", "collection"}
-    ALLOWED_REQUEST_METHODS = {"GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"}
+    ALLOWED_GENDERS = frozenset({"male", "female", "other", "unknown"})
+    ALLOWED_DIAG_STATUS = frozenset({"registered", "partial", "preliminary", "final", "amended", "corrected", "appended", "cancelled", "entered-in-error", "unknown"})
+    ALLOWED_OBS_STATUS = frozenset({"registered", "preliminary", "final", "amended", "corrected", "cancelled", "entered-in-error", "unknown"})
+    ALLOWED_BUNDLE_TYPES = frozenset({"document", "message", "transaction", "transaction-response", "batch", "batch-response", "history", "searchset", "collection"})
+    ALLOWED_REQUEST_METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "DELETE", "PATCH"})
+    _TRANSACTION_BATCH_TYPES = frozenset({"transaction", "batch"})
+    _SUBJECT_REF_TYPES = frozenset({"Patient", "Group", "Device", "Location"})
+    _SPECIMEN_REF_TYPES = frozenset({"Specimen"})
+    _OBS_RESULT_TYPES = frozenset({"Observation"})
+    _DIAG_PERFORMER_TYPES = frozenset({"Practitioner", "PractitionerRole", "Organization", "CareTeam"})
+    _OBS_PERFORMER_TYPES = frozenset({"Practitioner", "PractitionerRole", "Organization", "CareTeam", "Patient", "RelatedPerson"})
+    _SPECIMEN_SUBJECT_TYPES = frozenset({"Patient", "Group", "Device", "Substance", "Location"})
     OBSERVATION_VALUE_FIELDS = (
         "valueQuantity",
         "valueString",
@@ -51,7 +64,7 @@ class FHIRValidator:
         self.bundle = bundle
         self.errors: List[str] = []
         self.warnings: List[str] = []
-        self.resource_counts: Dict[str, int] = {}
+        self.resource_counts: Counter[str] = Counter()
         self.ref_to_type: Dict[str, str] = {}
 
     def validate(self) -> Dict[str, Any]:
@@ -108,7 +121,7 @@ class FHIRValidator:
 
     def _validate_entry_request(self, idx: int, bundle_type: Any, entry: Dict[str, Any]) -> None:
         """Enforces FHIR R4 bdl-3: request required for transaction/batch, forbidden for collection."""
-        if bundle_type in {"transaction", "batch"}:
+        if bundle_type in self._TRANSACTION_BATCH_TYPES:
             req = entry.get("request")
             if not isinstance(req, dict):
                 self.errors.append(f"Entry [{idx}] in '{bundle_type}' Bundle is missing required 'request' object (FHIR bdl-3).")
@@ -121,6 +134,47 @@ class FHIRValidator:
                 self.errors.append(f"Entry [{idx}] request is missing non-empty 'url'.")
         elif bundle_type == "collection" and "request" in entry:
             self.errors.append(f"Entry [{idx}] in 'collection' Bundle must not contain 'request' (FHIR bdl-3).")
+
+    def _validate_entry_full_url(self, idx: int, full_url: Any, seen_full_urls: Set[str]) -> Optional[str]:
+        if full_url is None:
+            return None
+        if not isinstance(full_url, str) or not full_url.strip():
+            self.errors.append(f"Entry [{idx}] has invalid empty 'fullUrl'.")
+            return None
+        if full_url in seen_full_urls:
+            self.errors.append(f"Duplicate Bundle entry fullUrl '{full_url}'.")
+        else:
+            seen_full_urls.add(full_url)
+        return full_url
+
+    def _index_resource_refs(
+        self,
+        idx: int,
+        resource_type: str,
+        resource_id: Any,
+        full_url: Optional[str],
+        seen_resource_keys: Set[Tuple[str, str]],
+        seen_uuid_refs: Dict[str, str],
+    ) -> None:
+        if not isinstance(resource_id, str) or not resource_id.strip():
+            self.errors.append(f"Entry [{idx}] ({resource_type}) resource is missing 'id'.")
+            return
+
+        res_key = (resource_type, resource_id)
+        if res_key in seen_resource_keys:
+            self.errors.append(f"Duplicate resource identifier '{resource_type}/{resource_id}' in Bundle.")
+        else:
+            seen_resource_keys.add(res_key)
+
+        uuid_ref = f"urn:uuid:{resource_id}"
+        if uuid_ref in seen_uuid_refs and seen_uuid_refs[uuid_ref] != resource_type:
+            self.errors.append(f"Duplicate resource id '{resource_id}' used across multiple resource types.")
+        seen_uuid_refs[uuid_ref] = resource_type
+
+        self.ref_to_type[f"{resource_type}/{resource_id}"] = resource_type
+        self.ref_to_type[uuid_ref] = resource_type
+        if full_url:
+            self.ref_to_type[full_url] = resource_type
 
     def _collect_and_index_entries(self, entries: List[Any], bundle_type: Any) -> List[Dict[str, Any]]:
         """Validates entry wrappers, enforces bdl-3/ele-1, detects duplicate IDs/fullUrls, and indexes references."""
@@ -135,16 +189,7 @@ class FHIRValidator:
                 continue
 
             self._validate_entry_request(idx, bundle_type, entry)
-
-            full_url = entry.get("fullUrl")
-            if full_url is not None:
-                if not isinstance(full_url, str) or not full_url.strip():
-                    self.errors.append(f"Entry [{idx}] has invalid empty 'fullUrl'.")
-                    full_url = None
-                elif full_url in seen_full_urls:
-                    self.errors.append(f"Duplicate Bundle entry fullUrl '{full_url}'.")
-                else:
-                    seen_full_urls.add(full_url)
+            full_url = self._validate_entry_full_url(idx, entry.get("fullUrl"), seen_full_urls)
 
             resource = entry.get("resource")
             if not isinstance(resource, dict):
@@ -152,55 +197,42 @@ class FHIRValidator:
                 continue
 
             resource_type = resource.get("resourceType")
-            resource_id = resource.get("id")
             if not isinstance(resource_type, str) or not resource_type.strip():
                 self.errors.append(f"Entry [{idx}] resource is missing 'resourceType'.")
                 continue
 
-            if not isinstance(resource_id, str) or not resource_id.strip():
-                self.errors.append(f"Entry [{idx}] ({resource_type}) resource is missing 'id'.")
-            else:
-                res_key = (resource_type, resource_id)
-                if res_key in seen_resource_keys:
-                    self.errors.append(f"Duplicate resource identifier '{resource_type}/{resource_id}' in Bundle.")
-                else:
-                    seen_resource_keys.add(res_key)
-
-                uuid_ref = f"urn:uuid:{resource_id}"
-                if uuid_ref in seen_uuid_refs and seen_uuid_refs[uuid_ref] != resource_type:
-                    self.errors.append(f"Duplicate resource id '{resource_id}' used across multiple resource types.")
-                seen_uuid_refs[uuid_ref] = resource_type
-
-                self.ref_to_type[f"{resource_type}/{resource_id}"] = resource_type
-                self.ref_to_type[uuid_ref] = resource_type
-                if full_url:
-                    self.ref_to_type[full_url] = resource_type
-
+            resource_id = resource.get("id")
+            self._index_resource_refs(idx, resource_type, resource_id, full_url, seen_resource_keys, seen_uuid_refs)
             self._check_no_empty_primitives(resource, f"{resource_type}({resource_id or idx})")
-            self.resource_counts[resource_type] = self.resource_counts.get(resource_type, 0) + 1
+            self.resource_counts[resource_type] += 1
             resources.append(resource)
 
         return resources
 
     def _check_no_empty_primitives(self, obj: Any, path: str) -> None:
         """Enforces HL7 FHIR R4 rule ele-1: no empty strings or empty arrays."""
+        if isinstance(obj, str):
+            if not obj.strip():
+                self.errors.append(f"{path} must not be an empty string (FHIR ele-1).")
+            return
+        if isinstance(obj, list):
+            if not obj:
+                self.errors.append(f"{path} must not be an empty array (FHIR ele-1).")
+                return
+            for i, item in enumerate(obj):
+                if isinstance(item, (dict, list)) or (isinstance(item, str) and not item.strip()):
+                    self._check_no_empty_primitives(item, f"{path}[{i}]")
+            return
         if not isinstance(obj, dict):
             return
         for key, val in obj.items():
-            child_path = f"{path}.{key}"
             if isinstance(val, str):
                 if not val.strip():
-                    self.errors.append(f"{child_path} must not be an empty string (FHIR ele-1).")
-            elif isinstance(val, list):
-                if not val:
-                    self.errors.append(f"{child_path} must not be an empty array (FHIR ele-1).")
-                    continue
-                for i, item in enumerate(val):
-                    self._check_no_empty_primitives(item, f"{child_path}[{i}]")
-            elif isinstance(val, dict):
-                self._check_no_empty_primitives(val, child_path)
+                    self.errors.append(f"{path}.{key} must not be an empty string (FHIR ele-1).")
+            elif isinstance(val, (dict, list)):
+                self._check_no_empty_primitives(val, f"{path}.{key}")
 
-    def _validate_status_and_coding(self, owner: str, resource: Dict[str, Any], allowed_statuses: Set[str]) -> None:
+    def _validate_status_and_coding(self, owner: str, resource: Dict[str, Any], allowed_statuses: AbstractSet[str]) -> None:
         """Checks required status value set and non-empty code.coding array."""
         status = resource.get("status")
         if not status or status not in allowed_statuses:
@@ -215,7 +247,8 @@ class FHIRValidator:
         owner_label: str,
         field_name: str,
         ref_obj: Any,
-        expected_types: Set[str],
+        expected_types: AbstractSet[str],
+        *,
         required: bool = False,
     ) -> None:
         """Validates a single FHIR Reference object safely against null/non-dict values and target types."""
@@ -244,7 +277,7 @@ class FHIRValidator:
         owner_label: str,
         field_name: str,
         ref_list: Any,
-        expected_types: Set[str],
+        expected_types: AbstractSet[str],
     ) -> None:
         """Validates a list of FHIR Reference objects safely."""
         if ref_list is None:
@@ -283,30 +316,24 @@ class FHIRValidator:
             elif not _is_valid_calendar_date(issued[:10]):
                 self.errors.append(f"{owner} 'issued' contains invalid calendar date '{issued}'.")
 
-        self._validate_reference(owner, "subject", resource.get("subject"), {"Patient", "Group", "Device", "Location"}, required=True)
-        self._validate_reference_list(owner, "specimen", resource.get("specimen"), {"Specimen"})
-        self._validate_reference_list(owner, "performer", resource.get("performer"), {"Practitioner", "PractitionerRole", "Organization", "CareTeam"})
+        self._validate_reference(owner, "subject", resource.get("subject"), self._SUBJECT_REF_TYPES, required=True)
+        self._validate_reference_list(owner, "specimen", resource.get("specimen"), self._SPECIMEN_REF_TYPES)
+        self._validate_reference_list(owner, "performer", resource.get("performer"), self._DIAG_PERFORMER_TYPES)
 
         result = resource.get("result")
         if result is None:
             self.warnings.append(f"{owner} contains no 'result' observation references.")
         else:
-            self._validate_reference_list(owner, "result", result, {"Observation"})
+            self._validate_reference_list(owner, "result", result, self._OBS_RESULT_TYPES)
 
     def _validate_observation(self, resource: Dict[str, Any]) -> None:
         owner = f"Observation ({resource.get('id', 'unknown')})"
         self._validate_status_and_coding(owner, resource, self.ALLOWED_OBS_STATUS)
 
-        self._validate_reference(owner, "subject", resource.get("subject"), {"Patient", "Group", "Device", "Location"}, required=True)
+        self._validate_reference(owner, "subject", resource.get("subject"), self._SUBJECT_REF_TYPES, required=True)
         if "specimen" in resource:
-            self._validate_reference(owner, "specimen", resource.get("specimen"), {"Specimen"}, required=True)
-        if "performer" in resource:
-            self._validate_reference_list(
-                owner,
-                "performer",
-                resource.get("performer"),
-                {"Practitioner", "PractitionerRole", "Organization", "CareTeam", "Patient", "RelatedPerson"},
-            )
+            self._validate_reference(owner, "specimen", resource.get("specimen"), self._SPECIMEN_REF_TYPES, required=True)
+        self._validate_reference_list(owner, "performer", resource.get("performer"), self._OBS_PERFORMER_TYPES)
 
         if not any(field in resource for field in self.OBSERVATION_VALUE_FIELDS):
             self.warnings.append(f"{owner} has no value[x] or component defined.")
@@ -317,7 +344,7 @@ class FHIRValidator:
                 f"Specimen ({resource.get('id', 'unknown')})",
                 "subject",
                 resource.get("subject"),
-                {"Patient", "Group", "Device", "Substance", "Location"},
+                self._SPECIMEN_SUBJECT_TYPES,
                 required=True,
             )
 
@@ -360,6 +387,28 @@ def _collect_json_files(input_path: str) -> List[str]:
     sys.exit(1)
 
 
+def _validate_json_file(file_path: str) -> bool:
+    """Validates one FHIR bundle JSON file, prints its report, and returns True if valid."""
+    base_name = os.path.basename(file_path)
+    try:
+        with open(file_path, "r", encoding="utf-8-sig") as f:
+            bundle = json.load(f)
+        result = validate_fhir_bundle(bundle)
+        status_str = "VALID" if result["is_valid"] else "INVALID"
+        print(f"[{status_str}] {base_name}")
+        print(f"  Resources: {result['resource_counts']}")
+        if result["errors"]:
+            print(f"  Errors: {result['errors']}")
+        if result["warnings"]:
+            print(f"  Warnings: {result['warnings']}")
+        return result["is_valid"]
+    except Exception as e:
+        print(f"[ERROR] {base_name}: {e}")
+        return False
+    finally:
+        print()
+
+
 def main() -> None:
     """CLI entrypoint for validating FHIR R4 JSON bundles."""
     parser = argparse.ArgumentParser(description="Validate FHIR R4 JSON bundles against schema and referential rules.")
@@ -371,27 +420,9 @@ def main() -> None:
         print(f"No JSON files found in {args.input}", file=sys.stderr)
         sys.exit(1)
 
-    all_valid = True
     print(f"Validating {len(files)} FHIR bundle file(s)...\n")
-
-    for file_path in files:
-        try:
-            with open(file_path, "r", encoding="utf-8-sig") as f:
-                bundle = json.load(f)
-            result = validate_fhir_bundle(bundle)
-            status_str = "VALID" if result["is_valid"] else "INVALID"
-            print(f"[{status_str}] {os.path.basename(file_path)}")
-            print(f"  Resources: {result['resource_counts']}")
-            if result["errors"]:
-                print(f"  Errors: {result['errors']}")
-                all_valid = False
-            if result["warnings"]:
-                print(f"  Warnings: {result['warnings']}")
-        except Exception as e:
-            print(f"[ERROR] {os.path.basename(file_path)}: {e}")
-            all_valid = False
-        print()
-
-    if not all_valid:
+    # Evaluate every file before deciding exit status so batch output is complete
+    results = [_validate_json_file(file_path) for file_path in files]
+    if not all(results):
         sys.exit(1)
     print("All FHIR bundles passed validation successfully.")

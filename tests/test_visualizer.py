@@ -1,5 +1,6 @@
 """Unit tests for Report-Specific Web UI HTML Dashboard Generator."""
 
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -15,6 +16,86 @@ from src.fhir_builder import convert_parsed_data_to_fhir
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REPORTS_DIR = REPO_ROOT / "reports"
 OUTPUT_DIR = REPO_ROOT / "output"
+
+_STYLE_BLOCK_RE = re.compile(r"<style>([\s\S]*?)</style>")
+_UNSCOPED_THEME_SELECTOR_RE = re.compile(r'(?<![:\w-])\[data-theme=["\'](?:dark|light)["\']\]')
+_SCRIPT_BLOCK_RE = re.compile(r"<script>([\s\S]*?)</script>")
+
+
+class _ThemeSelectorParser(HTMLParser):
+    """Collects #themeSelector container attrs and its child button attrs/SVG/visible text."""
+
+    def __init__(self):
+        super().__init__()
+        self.selector_attrs = None
+        self.buttons = {}
+        self._in_selector_depth = 0
+        self._current_btn_id = None
+        self._svg_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        attr_map = dict(attrs)
+        if tag == "div" and attr_map.get("id") == "themeSelector":
+            self.selector_attrs = attr_map
+            self._in_selector_depth = 1
+            return
+        if self._in_selector_depth > 0:
+            self._in_selector_depth += 1
+            if tag == "button" and "id" in attr_map:
+                self._current_btn_id = attr_map["id"]
+                self.buttons[self._current_btn_id] = {
+                    "attrs": attr_map,
+                    "has_svg": False,
+                    "visible_text": [],
+                }
+            elif tag == "svg" and self._current_btn_id is not None:
+                self._svg_depth += 1
+                self.buttons[self._current_btn_id]["has_svg"] = True
+
+    def handle_endtag(self, tag):
+        if self._in_selector_depth <= 0:
+            return
+        if tag == "svg" and self._svg_depth > 0:
+            self._svg_depth -= 1
+        elif tag == "button" and self._current_btn_id is not None:
+            self._current_btn_id = None
+        self._in_selector_depth -= 1
+
+    def handle_data(self, data):
+        if self._current_btn_id is not None and self._svg_depth == 0:
+            stripped = data.strip()
+            if stripped:
+                self.buttons[self._current_btn_id]["visible_text"].append(stripped)
+
+
+def _assert_theme_selector_markup(html_text: str, label: str) -> None:
+    """Verifies the icon-only 3-way Light/Dark/System selector, ARIA attrs, legacy removal, and scoped dark CSS."""
+    assert "btn-theme-toggle" not in html_text, f"{label} still has legacy btn-theme-toggle"
+    assert "Dark Theme" not in html_text, f"{label} still has visible 'Dark Theme' text"
+    assert "toggleTheme" not in html_text, f"{label} still references toggleTheme"
+
+    style_m = _STYLE_BLOCK_RE.search(html_text)
+    assert style_m is not None, f"{label} missing <style> block"
+    assert not _UNSCOPED_THEME_SELECTOR_RE.search(style_m.group(1)), (
+        f"{label} has unscoped [data-theme=...] CSS selector that can collide with #themeBtnDark"
+    )
+
+    parser = _ThemeSelectorParser()
+    parser.feed(html_text)
+    assert parser.selector_attrs is not None, f"{label} missing #themeSelector"
+    assert parser.selector_attrs.get("role") == "group", f"{label} missing role=group"
+    assert parser.selector_attrs.get("aria-label") == "Color theme", f"{label} missing aria-label"
+
+    for btn_id, theme_val in (("themeBtnLight", "light"), ("themeBtnDark", "dark"), ("themeBtnSystem", "system")):
+        assert btn_id in parser.buttons, f"{label} missing button #{btn_id}"
+        info = parser.buttons[btn_id]
+        attrs = info["attrs"]
+        assert attrs.get("data-theme") == theme_val, f"{label} #{btn_id} missing data-theme={theme_val}"
+        assert attrs.get("aria-pressed") == "false", f"{label} #{btn_id} missing aria-pressed=false"
+        assert attrs.get("aria-label") and attrs.get("title"), f"{label} #{btn_id} missing accessible labels"
+        assert "onclick" not in attrs, f"{label} #{btn_id} must not use inline onclick"
+        assert info["has_svg"], f"{label} #{btn_id} missing inline SVG icon"
+        assert not info["visible_text"], f"{label} #{btn_id} must have zero visible text, found: {info['visible_text']!r}"
 
 
 def _render_report_html(pdf_name: str, out_html: Path) -> str:
@@ -36,7 +117,7 @@ def test_generate_report_specific_web_ui_cancer_report(tmp_path):
     assert 'id="fhir-inspector"' in content
     assert 'id="biomarkers-list"' in content
     assert 'id="recommendations-list"' in content
-    assert 'id="btn-theme-toggle"' in content
+    _assert_theme_selector_markup(content, "cancer_report_dashboard.html")
     assert 'id="biomarker-search"' in content
     assert 'id="file-input"' in content
     assert "synthetic-banner" not in content
@@ -106,28 +187,47 @@ def test_open_in_browser_passes_file_uri(tmp_path, monkeypatch):
     assert "%20%231.html" in captured[0]
 
 
+def test_committed_dashboards_have_icon_only_theme_selector_and_mirror_parity():
+    ui_viewer = REPO_ROOT / "ui" / "fhir_viewer.html"
+    skill_viewer = REPO_ROOT / "skills" / "lab-report-to-fhir" / "ui" / "fhir_viewer.html"
+    ui_viewer_bytes = ui_viewer.read_bytes()
+    assert ui_viewer_bytes == skill_viewer.read_bytes(), "ui/fhir_viewer.html and skills mirror must be byte-identical"
+
+    _assert_theme_selector_markup(ui_viewer_bytes.decode("utf-8"), str(ui_viewer))
+    for html_path in (
+        REPO_ROOT / "ui" / "synthetic_cancer_lab_report.html",
+        REPO_ROOT / "ui" / "synthetic_colorectal_ctdna.html",
+        REPO_ROOT / "ui" / "synthetic_hereditary_ngs_panel.html",
+        REPO_ROOT / "ui" / "synthetic_mced_negative.html",
+        REPO_ROOT / "ui" / "synthetic_prostate_phi_panel.html",
+    ):
+        _assert_theme_selector_markup(html_path.read_text(encoding="utf-8"), str(html_path))
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js required for embedded dashboard JS tests")
 def test_visualizer_js_security_clinical_safety_and_edge_cases(tmp_path):
-    """Runs the actual embedded dashboard JS in Node.js to verify XSS, clinical safety, storage, gauge, and upload fixes."""
+    """Runs embedded dashboard JS in Node.js to verify theme selector, XSS escaping, clinical safety, storage fallback, range gauge, upload validation, and bundle scoping."""
     prostate_bundle = json.loads((OUTPUT_DIR / "synthetic_prostate_phi_panel_fhir.json").read_text(encoding="utf-8"))
-    all_bundles = json.loads((OUTPUT_DIR / "all_sample_bundles.json").read_text(encoding="utf-8"))
 
     out_html = tmp_path / "dash.html"
     generate_html_dashboard(prostate_bundle, str(out_html))
     html_text = out_html.read_text(encoding="utf-8")
-    script_m = re.search(r"<script>([\s\S]*?)</script>", html_text)
-    assert script_m is not None
-    script_src = script_m.group(1)
+    scripts = _SCRIPT_BLOCK_RE.findall(html_text)
+    assert len(scripts) == 2
+    head_script_src, script_src = scripts
 
     harness = r"""
+const assert = require('assert');
 const vm = require('vm');
 const fs = require('fs');
-const scriptSrc = fs.readFileSync(process.argv[2], 'utf8');
-const allBundles = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const headScriptSrc = fs.readFileSync(process.argv[2], 'utf8');
+const scriptSrc = fs.readFileSync(process.argv[3], 'utf8');
+const allBundles = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
 
-function makeEl(tag, id) {
-  const attrs = {};
+function makeEl(tag, id, initialAttrs) {
+  const attrs = Object.assign({}, initialAttrs || {});
   const classes = new Set();
+  const listeners = {};
   return {
     tagName: tag || 'div',
     id: id || '',
@@ -147,197 +247,270 @@ function makeEl(tag, id) {
     },
     setAttribute: (k, v) => { attrs[k] = String(v); },
     getAttribute: (k) => (k in attrs ? attrs[k] : null),
-    appendChild: function(child) { this.children.push(child); return child; },
+    addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
+    dispatch: (ev, payload) => { (listeners[ev] || []).forEach(fn => fn(payload || {})); },
+    appendChild: function(child) {
+      if (child && child._isFragment) {
+        this.children.push(...child.children);
+        child.children = [];
+      } else {
+        this.children.push(child);
+      }
+      return child;
+    },
     removeChild: function(child) { this.children = this.children.filter(c => c !== child); },
   };
 }
 
-const byId = {};
-const getEl = (id) => { if (!byId[id]) byId[id] = makeEl('div', id); return byId[id]; };
-const ctx = {
-  console,
-  setTimeout: () => 0,
-  localStorage: {
-    getItem: () => { throw new Error('SecurityError'); },
-    setItem: () => { throw new Error('SecurityError'); },
-  },
-  window: { addEventListener: () => {}, matchMedia: () => ({ matches: false }) },
-  document: {
-    readyState: 'complete',
-    documentElement: makeEl('html'),
-    body: makeEl('body'),
-    getElementById: getEl,
-    createElement: (tag) => makeEl(tag),
-    querySelectorAll: (sel) => sel === '.biomarker-row' ? getEl('biomarkers-list').children : [],
-    addEventListener: () => {},
-  },
-  FileReader: class {
-    readAsText(file) { this.onload({ target: { result: file._content } }); }
-  },
-};
-vm.createContext(ctx);
-vm.runInContext(scriptSrc, ctx);
-
-// 1. Strict localStorage SecurityError must NOT prevent initial dashboard render
-if (!getEl('patient-name').textContent.includes('Arthur B. Sample')) {
-  throw new Error('Dashboard failed to render when localStorage threw SecurityError');
-}
-
-// 2. Flagged filter must include Low (L) observations (% Free PSA in prostate panel)
-const freePsaRow = getEl('biomarkers-list').children.find(r => (r.getAttribute('data-search-text') || '').includes('% free psa'));
-if (!freePsaRow || freePsaRow.getAttribute('data-is-flagged') !== 'true') {
-  throw new Error('Low (L) observation % Free PSA must have data-is-flagged=true');
-}
-
-// 3. Negative BRCA1 report must NOT show red Abnormal banner or fabricate RRSO surgery recommendation
-const negBrcaBundle = {
-  resourceType: 'Bundle',
-  type: 'collection',
-  entry: [
-    { fullUrl: 'urn:uuid:p1', resource: { resourceType: 'Patient', id: 'p1', name: [{ text: 'Neg Patient' }] } },
-    {
-      fullUrl: 'urn:uuid:dr1',
-      resource: {
-        resourceType: 'DiagnosticReport',
-        id: 'dr1',
-        status: 'final',
-        code: { text: 'BRCA1 Panel', coding: [{ code: '79207-7' }] },
-        subject: { reference: 'urn:uuid:p1' },
-        conclusion: 'No pathogenic variant detected in BRCA1.'
-      }
-    }
-  ]
-};
-ctx.renderDashboard(negBrcaBundle);
-if (getEl('diagnostic-banner').className !== 'result-banner status-normal') {
-  throw new Error('Negative BRCA1 triggered wrong banner: ' + getEl('diagnostic-banner').className);
-}
-const recTexts = getEl('recommendations-list').children.map(c => c.textContent + c.innerHTML).join(' ');
-if (/salpingo-oophorectomy|RRSO/i.test(recTexts)) {
-  throw new Error('Fabricated RRSO recommendation appeared on negative BRCA1 report');
-}
-
-// 4. XSS innerHTML sinks + zero high gauge + empty valueQuantity
-const xssAndGaugeBundle = {
-  resourceType: 'Bundle',
-  type: 'collection',
-  entry: [
-    { fullUrl: 'urn:uuid:p2', resource: { resourceType: 'Patient', id: 'p2', name: [{ text: 'Pat' }] } },
-    {
-      fullUrl: 'urn:uuid:org2',
-      resource: {
-        resourceType: 'Organization',
-        id: 'org2',
-        name: 'Lab',
-        identifier: [{ value: '<img src=x onerror=alert(1)>' }],
-        address: [{ text: '<svg onload=alert(2)>' }]
-      }
+function createBrowserEnv({ localStorage, matchMedia, querySelectorAll }) {
+  const byId = {
+    themeBtnLight: makeEl('button', 'themeBtnLight', { 'data-theme': 'light', 'aria-pressed': 'false' }),
+    themeBtnDark: makeEl('button', 'themeBtnDark', { 'data-theme': 'dark', 'aria-pressed': 'false' }),
+    themeBtnSystem: makeEl('button', 'themeBtnSystem', { 'data-theme': 'system', 'aria-pressed': 'false' }),
+  };
+  const getEl = (id) => {
+    if (!byId[id]) byId[id] = makeEl('div', id);
+    return byId[id];
+  };
+  const ctx = {
+    console,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    localStorage,
+    window: { addEventListener: () => {}, matchMedia },
+    document: {
+      readyState: 'complete',
+      documentElement: makeEl('html'),
+      body: makeEl('body'),
+      getElementById: getEl,
+      createElement: (tag) => makeEl(tag),
+      createDocumentFragment: () => ({
+        _isFragment: true,
+        children: [],
+        appendChild: function(child) { this.children.push(child); return child; },
+      }),
+      querySelectorAll: querySelectorAll
+        ? (sel) => querySelectorAll(sel, getEl)
+        : () => [],
+      addEventListener: () => {},
     },
-    {
-      fullUrl: 'urn:uuid:obs-zero',
-      resource: {
-        resourceType: 'Observation',
-        id: 'obs-zero',
-        status: 'final',
-        code: { text: '<img src=x onerror=alert(3)>', coding: [{ code: '<b>1</b>' }] },
-        subject: { reference: 'urn:uuid:p2' },
-        valueQuantity: { value: 0, unit: '<script>' },
-        referenceRange: [{ high: { value: 0 }, text: '<0.05%' }]
-      }
+    FileReader: class {
+      readAsText(file) { this.onload({ target: { result: file._content } }); }
     },
-    {
-      fullUrl: 'urn:uuid:obs-empty-vq',
-      resource: {
-        resourceType: 'Observation',
-        id: 'obs-empty-vq',
-        status: 'final',
-        code: { text: 'EmptyVQ', coding: [{ code: 'LOCAL' }] },
-        subject: { reference: 'urn:uuid:p2' },
-        valueQuantity: {}
-      }
+  };
+  vm.createContext(ctx);
+  return { ctx, getEl };
+}
+
+function testStorageFallbackAndInitialRender() {
+  const env = createBrowserEnv({
+    localStorage: {
+      getItem: () => { throw new Error('SecurityError'); },
+      setItem: () => { throw new Error('SecurityError'); },
     },
-    {
-      fullUrl: 'urn:uuid:dr2',
-      resource: {
-        resourceType: 'DiagnosticReport',
-        id: 'dr2',
-        status: 'final',
-        code: { text: 'Panel', coding: [{ code: '11502-2' }] },
-        subject: { reference: 'urn:uuid:p2' },
-        performer: [{ reference: 'urn:uuid:org2' }],
-        result: [{ reference: 'urn:uuid:obs-zero' }, { reference: 'urn:uuid:obs-empty-vq' }],
-        conclusion: 'Normal.\n\nRecommended Next Steps:\n- Follow up <img src=x onerror=alert(4)> with clinician'
-      }
-    }
-  ]
-};
-ctx.renderDashboard(xssAndGaugeBundle);
-const orgHtml = getEl('org-details').innerHTML;
-const rowsHtml = getEl('biomarkers-list').children.map(c => c.innerHTML).join('\n');
-const recsHtml = getEl('recommendations-list').children.map(c => c.innerHTML).join('\n');
-if (/<img|<svg|<script>/i.test(orgHtml + rowsHtml + recsHtml)) {
-  throw new Error('Unescaped XSS tag found in innerHTML sinks');
-}
-if (/NaN%/.test(rowsHtml)) {
-  throw new Error('Gauge rendered NaN% when high === 0');
-}
-if (/undefined/.test(rowsHtml)) {
-  throw new Error('Empty valueQuantity rendered undefined');
+    matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+    querySelectorAll: (sel, getEl) => (sel === '.biomarker-row' ? getEl('biomarkers-list').children : []),
+  });
+  vm.runInContext(headScriptSrc, env.ctx);
+  vm.runInContext(scriptSrc, env.ctx);
+
+  assert.ok(env.getEl('patient-name').textContent.includes('Arthur B. Sample'), 'Dashboard must render when localStorage throws');
+  assert.strictEqual(env.ctx.document.documentElement.getAttribute('data-theme'), 'light');
+  assert.strictEqual(env.getEl('themeBtnSystem').getAttribute('aria-pressed'), 'true');
+  assert.ok(env.getEl('themeBtnSystem').classList.contains('active'));
+  assert.strictEqual(env.getEl('themeBtnLight').getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(env.getEl('themeBtnDark').getAttribute('aria-pressed'), 'false');
+  return env;
 }
 
-// 5. PDF upload rejected honestly without overwriting ACTIVE_BUNDLE; invalid JSON rejected
-const prevBundle = vm.runInContext('ACTIVE_BUNDLE', ctx);
-ctx.processUploadedFile({ name: 'report.pdf', _content: '%PDF-1.4 binary' });
-if (!getEl('status-toast').textContent.includes('Python CLI')) {
-  throw new Error('PDF upload did not display honest Python CLI message');
-}
-if (vm.runInContext('ACTIVE_BUNDLE', ctx) !== prevBundle) {
-  throw new Error('PDF upload unexpectedly mutated ACTIVE_BUNDLE');
-}
-ctx.processUploadedFile({ name: 'bad.json', _content: '[1, 2, 3]' });
-if (!getEl('status-toast').textContent.includes('Error parsing uploaded JSON')) {
-  throw new Error('Non-FHIR JSON array was not rejected');
-}
-if (vm.runInContext('ACTIVE_BUNDLE', ctx) !== prevBundle) {
-  throw new Error('Invalid JSON upload unexpectedly mutated ACTIVE_BUNDLE');
+function testInteractiveThemeSelector() {
+  const store = {};
+  let prefersDark = true;
+  const mqListeners = [];
+  const { ctx, getEl } = createBrowserEnv({
+    localStorage: {
+      getItem: (k) => (k in store ? store[k] : null),
+      setItem: (k, v) => { store[k] = String(v); },
+    },
+    matchMedia: () => ({
+      get matches() { return prefersDark; },
+      addEventListener: (ev, fn) => { if (ev === 'change') mqListeners.push(fn); },
+    }),
+  });
+
+  vm.runInContext(headScriptSrc, ctx);
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'dark', 'Anti-FOUC head script must apply system dark');
+
+  vm.runInContext(scriptSrc, ctx);
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'dark');
+  assert.strictEqual(getEl('themeBtnSystem').getAttribute('aria-pressed'), 'true');
+
+  // Live OS theme change while in system mode
+  prefersDark = false;
+  mqListeners.forEach(fn => fn({ matches: false }));
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'light');
+
+  // Explicit Dark overrides OS preference
+  getEl('themeBtnDark').dispatch('click');
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'dark');
+  assert.strictEqual(store.fhir_viewer_theme, 'dark');
+  assert.strictEqual(getEl('themeBtnDark').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(getEl('themeBtnSystem').getAttribute('aria-pressed'), 'false');
+
+  mqListeners.forEach(fn => fn({ matches: false }));
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'dark');
+
+  // Explicit Light
+  getEl('themeBtnLight').dispatch('click');
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'light');
+  assert.strictEqual(store.fhir_viewer_theme, 'light');
+  assert.strictEqual(getEl('themeBtnLight').getAttribute('aria-pressed'), 'true');
+
+  // Return to System resumes live OS tracking
+  getEl('themeBtnSystem').dispatch('click');
+  assert.strictEqual(store.fhir_viewer_theme, 'system');
+  assert.strictEqual(getEl('themeBtnSystem').getAttribute('aria-pressed'), 'true');
+  prefersDark = true;
+  mqListeners.forEach(fn => fn({ matches: true }));
+  assert.strictEqual(ctx.document.documentElement.getAttribute('data-theme'), 'dark');
 }
 
-// 6. Client-side plain-text parser emits valid FHIR R4 structure without fabricating fake defaults
-const txtBundle = ctx.parseTextToFhirBundle('Name: Test Person\nDOB: 05/12/1972\nSex: Female\nCollection Date: Aug 7, 2026\nReport Date: Aug 14, 2026\n');
-if (!txtBundle.entry.every(e => e.request && e.request.method === 'POST')) {
-  throw new Error('parseTextToFhirBundle transaction bundle missing request entries');
-}
-const txtPatient = txtBundle.entry.find(e => e.resource.resourceType === 'Patient').resource;
-const txtSpec = txtBundle.entry.find(e => e.resource.resourceType === 'Specimen').resource;
-const txtDr = txtBundle.entry.find(e => e.resource.resourceType === 'DiagnosticReport').resource;
-if (txtPatient.birthDate !== '1972-05-12') {
-  throw new Error('Expected ISO birthDate 1972-05-12, got ' + txtPatient.birthDate);
-}
-if (!txtSpec.subject || !txtSpec.subject.reference) {
-  throw new Error('Specimen missing subject.reference');
-}
-if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(txtDr.issued || '')) {
-  throw new Error('DiagnosticReport.issued is not a FHIR instant: ' + txtDr.issued);
-}
-if (JSON.stringify(txtBundle).includes('Dr. Eleanor Hayes')) {
-  throw new Error('parseTextToFhirBundle fabricated Dr. Eleanor Hayes');
+function testLowFlagFilter({ getEl }) {
+  const freePsaRow = getEl('biomarkers-list').children.find(r => (r.getAttribute('data-search-text') || '').includes('% free psa'));
+  assert.ok(freePsaRow, 'Expected % Free PSA row');
+  assert.strictEqual(freePsaRow.getAttribute('data-is-flagged'), 'true', 'Low (L) observation must be flagged');
 }
 
-// 7. Multi-patient bundle scopes observations strictly to active DiagnosticReport (not all 32 observations)
-ctx.renderDashboard(allBundles);
-const obsCount = getEl('biomarkers-list').children.length;
-if (obsCount !== 6) {
-  throw new Error('Expected 6 scoped observations for first report in all_sample_bundles.json, got ' + obsCount);
+function testNegativeBrcaClinicalSafety({ ctx, getEl }) {
+  ctx.renderDashboard({
+    resourceType: 'Bundle',
+    type: 'collection',
+    entry: [
+      { fullUrl: 'urn:uuid:p1', resource: { resourceType: 'Patient', id: 'p1', name: [{ text: 'Neg Patient' }] } },
+      {
+        fullUrl: 'urn:uuid:dr1',
+        resource: {
+          resourceType: 'DiagnosticReport',
+          id: 'dr1',
+          status: 'final',
+          code: { text: 'BRCA1 Panel', coding: [{ code: '79207-7' }] },
+          subject: { reference: 'urn:uuid:p1' },
+          conclusion: 'No pathogenic variant detected in BRCA1.',
+        },
+      },
+    ],
+  });
+  assert.strictEqual(getEl('diagnostic-banner').className, 'result-banner status-normal');
+  const recTexts = getEl('recommendations-list').children.map(c => c.textContent + c.innerHTML).join(' ');
+  assert.doesNotMatch(recTexts, /salpingo-oophorectomy|RRSO/i);
 }
+
+function testXssAndGaugeSafety({ ctx, getEl }) {
+  ctx.renderDashboard({
+    resourceType: 'Bundle',
+    type: 'collection',
+    entry: [
+      { fullUrl: 'urn:uuid:p2', resource: { resourceType: 'Patient', id: 'p2', name: [{ text: 'Pat' }] } },
+      {
+        fullUrl: 'urn:uuid:org2',
+        resource: {
+          resourceType: 'Organization',
+          id: 'org2',
+          name: 'Lab',
+          identifier: [{ value: '<img src=x onerror=alert(1)>' }],
+          address: [{ text: '<svg onload=alert(2)>' }],
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:obs-zero',
+        resource: {
+          resourceType: 'Observation',
+          id: 'obs-zero',
+          status: 'final',
+          code: { text: '<img src=x onerror=alert(3)>', coding: [{ code: '<b>1</b>' }] },
+          subject: { reference: 'urn:uuid:p2' },
+          valueQuantity: { value: 0, unit: '<script>' },
+          referenceRange: [{ high: { value: 0 }, text: '<0.05%' }],
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:obs-empty-vq',
+        resource: {
+          resourceType: 'Observation',
+          id: 'obs-empty-vq',
+          status: 'final',
+          code: { text: 'EmptyVQ', coding: [{ code: 'LOCAL' }] },
+          subject: { reference: 'urn:uuid:p2' },
+          valueQuantity: {},
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:dr2',
+        resource: {
+          resourceType: 'DiagnosticReport',
+          id: 'dr2',
+          status: 'final',
+          code: { text: 'Panel', coding: [{ code: '11502-2' }] },
+          subject: { reference: 'urn:uuid:p2' },
+          performer: [{ reference: 'urn:uuid:org2' }],
+          result: [{ reference: 'urn:uuid:obs-zero' }, { reference: 'urn:uuid:obs-empty-vq' }],
+          conclusion: 'Normal.\n\nRecommended Next Steps:\n- Follow up <img src=x onerror=alert(4)> with clinician',
+        },
+      },
+    ],
+  });
+  const orgHtml = getEl('org-details').innerHTML;
+  const rowsHtml = getEl('biomarkers-list').children.map(c => c.innerHTML).join('\n');
+  const recsHtml = getEl('recommendations-list').children.map(c => c.innerHTML).join('\n');
+  assert.doesNotMatch(orgHtml + rowsHtml + recsHtml, /<img|<svg|<script>/i);
+  assert.doesNotMatch(rowsHtml, /NaN%/);
+  assert.doesNotMatch(rowsHtml, /undefined/);
+}
+
+function testUploadRejectionAndPlainTextParser({ ctx, getEl }) {
+  const prevBundle = vm.runInContext('ACTIVE_BUNDLE', ctx);
+  ctx.processUploadedFile({ name: 'report.pdf', _content: '%PDF-1.4 binary' });
+  assert.ok(getEl('status-toast').textContent.includes('Python CLI'));
+  assert.strictEqual(vm.runInContext('ACTIVE_BUNDLE', ctx), prevBundle);
+
+  ctx.processUploadedFile({ name: 'bad.json', _content: '[1, 2, 3]' });
+  assert.ok(getEl('status-toast').textContent.includes('Error parsing uploaded JSON'));
+  assert.strictEqual(vm.runInContext('ACTIVE_BUNDLE', ctx), prevBundle);
+
+  const txtBundle = ctx.parseTextToFhirBundle('Name: Test Person\nDOB: 05/12/1972\nSex: Female\nCollection Date: Aug 7, 2026\nReport Date: Aug 14, 2026\n');
+  assert.ok(txtBundle.entry.every(e => e.request && e.request.method === 'POST'));
+  const txtPatient = txtBundle.entry.find(e => e.resource.resourceType === 'Patient').resource;
+  const txtSpec = txtBundle.entry.find(e => e.resource.resourceType === 'Specimen').resource;
+  const txtDr = txtBundle.entry.find(e => e.resource.resourceType === 'DiagnosticReport').resource;
+  assert.strictEqual(txtPatient.birthDate, '1972-05-12');
+  assert.ok(txtSpec.subject && txtSpec.subject.reference);
+  assert.match(txtDr.issued || '', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+  assert.ok(!JSON.stringify(txtBundle).includes('Dr. Eleanor Hayes'));
+}
+
+function testMultiPatientScoping({ ctx, getEl }) {
+  ctx.renderDashboard(allBundles);
+  assert.strictEqual(getEl('biomarkers-list').children.length, 6);
+}
+
+const mainEnv = testStorageFallbackAndInitialRender();
+testInteractiveThemeSelector();
+testLowFlagFilter(mainEnv);
+testNegativeBrcaClinicalSafety(mainEnv);
+testXssAndGaugeSafety(mainEnv);
+testUploadRejectionAndPlainTextParser(mainEnv);
+testMultiPatientScoping(mainEnv);
 console.log('ALL_JS_CHECKS_PASSED');
 """
+    head_script_file = tmp_path / "head_init.js"
+    head_script_file.write_text(head_script_src, encoding="utf-8")
     script_file = tmp_path / "embedded.js"
     script_file.write_text(script_src, encoding="utf-8")
     harness_file = tmp_path / "harness.js"
     harness_file.write_text(harness, encoding="utf-8")
 
     proc = subprocess.run(
-        ["node", str(harness_file), str(script_file), str(OUTPUT_DIR / "all_sample_bundles.json")],
+        ["node", str(harness_file), str(head_script_file), str(script_file), str(OUTPUT_DIR / "all_sample_bundles.json")],
         capture_output=True,
         text=True,
         check=False,

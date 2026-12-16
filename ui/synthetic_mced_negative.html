@@ -1,9 +1,26 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HL7 FHIR Clinical Diagnostic Report Dashboard</title>
+  <script>
+    // Resolve theme before first paint to prevent light/dark FOUC
+    (function () {
+      var pref = 'system';
+      try {
+        var saved = localStorage.getItem('fhir_viewer_theme');
+        if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+      } catch (_) {}
+      var isDark = pref === 'dark';
+      if (pref === 'system') {
+        try {
+          isDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        } catch (_) {}
+      }
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    })();
+  </script>
   <style>
     :root {
       --bg-main: #f8fafc;
@@ -45,7 +62,7 @@
       --radius: 8px;
     }
 
-    [data-theme="dark"] {
+    :root[data-theme="dark"] {
       --bg-main: #0b0f19;
       --bg-card: #131b2e;
       --bg-subtle: #1e293b;
@@ -177,28 +194,74 @@
       background-color: var(--primary-dark);
     }
 
-    .view-toggle {
-      display: flex;
+    .view-toggle,
+    .theme-selector {
+      display: inline-flex;
+      align-items: center;
       background-color: var(--bg-subtle);
       padding: 2px;
       border-radius: var(--radius);
       border: 1px solid var(--border-color);
     }
 
-    .view-toggle button {
+    .theme-selector {
+      gap: 2px;
+    }
+
+    .view-toggle button,
+    .theme-selector-btn {
       border: none;
       background: transparent;
-      padding: 3px 8px;
-      font-size: 11.5px;
       border-radius: 5px;
       color: var(--text-muted);
     }
 
-    .view-toggle button.active {
+    .view-toggle button {
+      padding: 3px 8px;
+      font-size: 11.5px;
+    }
+
+    .theme-selector-btn {
+      padding: 4px 6px;
+      min-width: 26px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .theme-selector-btn:hover {
+      background-color: transparent;
+      color: var(--text-main);
+    }
+
+    .theme-selector-btn:focus {
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.35);
+    }
+
+    .view-toggle button.active,
+    .theme-selector-btn.active,
+    .theme-selector-btn[aria-pressed="true"] {
       background-color: var(--bg-card);
       color: var(--text-main);
-      font-weight: 600;
       box-shadow: var(--shadow-sm);
+    }
+
+    .view-toggle button.active {
+      font-weight: 600;
+    }
+
+    .theme-selector-btn svg {
+      display: block;
+      flex-shrink: 0;
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     /* Notification Status Toast */
@@ -426,13 +489,9 @@
       width: 13px;
       height: 13px;
       border-radius: 50%;
-      background-color: var(--primary);
+      background-color: var(--success);
       border: 2px solid var(--bg-card);
       margin-bottom: 2px;
-    }
-
-    .timeline-step.completed .timeline-dot {
-      background-color: var(--success);
     }
 
     .timeline-step-label {
@@ -614,7 +673,7 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
 
-    [data-theme="dark"] .gauge-pointer {
+    :root[data-theme="dark"] .gauge-pointer {
       background-color: #ffffff;
       border: 1px solid #000000;
     }
@@ -848,10 +907,8 @@
 </head>
 <body>
 
-  <!-- Status Toast -->
   <div id="status-toast"></div>
 
-  <!-- Header -->
   <header>
     <div class="brand-section">
       <span class="brand-title">HL7 FHIR Clinical Diagnostic Report</span>
@@ -865,7 +922,25 @@
         <button id="btn-view-json" onclick="setViewMode('json')">FHIR JSON</button>
       </div>
 
-      <button id="btn-theme-toggle" onclick="toggleTheme()">Dark Theme</button>
+      <div id="themeSelector" class="theme-selector" role="group" aria-label="Color theme">
+        <button type="button" id="themeBtnLight" class="theme-selector-btn" data-theme="light" title="Light theme" aria-label="Light theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </button>
+        <button type="button" id="themeBtnDark" class="theme-selector-btn" data-theme="dark" title="Dark theme" aria-label="Dark theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <button type="button" id="themeBtnSystem" class="theme-selector-btn" data-theme="system" title="System theme" aria-label="System theme" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8M12 17v4"></path>
+          </svg>
+        </button>
+      </div>
       <input type="file" id="file-input" accept=".json,.txt,.csv" style="display: none;" onchange="handleFileSelect(event)">
       <button onclick="document.getElementById('file-input').click()">Upload Report</button>
       <button id="btn-download-json" onclick="downloadBundleJson()">Download JSON</button>
@@ -873,17 +948,12 @@
     </div>
   </header>
 
-  <!-- Main Content -->
   <main id="main-container">
-    
-    <div class="drop-overlay" id="drop-overlay">
+    <div class="drop-overlay">
       Drop FHIR JSON or Plain-Text Lab Report (JSON, TXT, CSV) Here to Inspect
     </div>
 
-    <!-- Left: Clinical Dashboard -->
     <section id="clinical-dashboard">
-      
-      <!-- Diagnostic Result Banner -->
       <div id="diagnostic-banner" class="result-banner status-abnormal" onclick="inspectResource('DiagnosticReport')">
         <div>
           <div class="result-title" id="banner-title">Diagnostic Test Result</div>
@@ -892,9 +962,7 @@
         <div class="tag-badge" id="banner-flag">Finding</div>
       </div>
 
-      <!-- Patient & Facility Demographics Grid -->
       <div class="demographics-grid">
-        <!-- Patient Card -->
         <div class="info-card" id="card-patient" onclick="inspectResource('Patient')">
           <div class="info-card-header">
             <span>Patient Demographics</span>
@@ -904,7 +972,6 @@
           <div class="info-card-sub" id="patient-details">DOB: N/A | MRN: N/A</div>
         </div>
 
-        <!-- Specimen Custody Card -->
         <div class="info-card" id="card-specimen" onclick="inspectResource('Specimen')">
           <div class="info-card-header">
             <span>Specimen Tracking & Custody</span>
@@ -912,25 +979,24 @@
           </div>
           <div class="info-card-value" id="specimen-type">Biological Specimen</div>
           <div class="info-card-sub" id="specimen-details">ID: N/A</div>
-          <!-- Specimen Timeline -->
           <div class="specimen-timeline-container">
             <div class="timeline-steps">
-              <div class="timeline-step completed">
+              <div class="timeline-step">
                 <div class="timeline-dot"></div>
                 <div class="timeline-step-label">Collected</div>
                 <div class="timeline-step-date" id="time-collected">--</div>
               </div>
-              <div class="timeline-step completed">
+              <div class="timeline-step">
                 <div class="timeline-dot"></div>
                 <div class="timeline-step-label">Received</div>
                 <div class="timeline-step-date" id="time-received">--</div>
               </div>
-              <div class="timeline-step completed">
+              <div class="timeline-step">
                 <div class="timeline-dot"></div>
                 <div class="timeline-step-label">Processed</div>
-                <div class="timeline-step-date" id="time-processed">Assay</div>
+                <div class="timeline-step-date">Assay QC</div>
               </div>
-              <div class="timeline-step completed">
+              <div class="timeline-step">
                 <div class="timeline-dot"></div>
                 <div class="timeline-step-label">Reported</div>
                 <div class="timeline-step-date" id="time-reported">--</div>
@@ -939,7 +1005,6 @@
           </div>
         </div>
 
-        <!-- Ordering Clinician Card -->
         <div class="info-card" id="card-provider" onclick="inspectResource('Practitioner')">
           <div class="info-card-header">
             <span>Ordering Clinician</span>
@@ -949,7 +1014,6 @@
           <div class="info-card-sub" id="provider-details">NPI: N/A</div>
         </div>
 
-        <!-- Testing Facility & Governance Card -->
         <div class="info-card" id="card-organization" onclick="inspectResource('Organization')">
           <div class="info-card-header">
             <span>Testing Facility & Governance</span>
@@ -957,11 +1021,10 @@
           </div>
           <div class="info-card-value" id="org-name">Testing Laboratory</div>
           <div class="info-card-sub" id="org-details">CLIA ID: N/A</div>
-          <div class="governance-badge" id="org-signoff">[Verified Electronic Sign-Off]</div>
+          <div class="governance-badge">[Verified Electronic Sign-Off]</div>
         </div>
       </div>
 
-      <!-- Biomarkers & Test Findings -->
       <div class="section-title">
         <span>Discrete Biomarkers & Clinical Observations</span>
         <span class="fhir-pill" id="obs-count-badge">0 Observations</span>
@@ -979,33 +1042,25 @@
         </div>
       </div>
 
-      <div class="biomarkers-container" id="biomarkers-list">
-        <!-- Dynamically Populated -->
-      </div>
+      <div class="biomarkers-container" id="biomarkers-list"></div>
 
-      <!-- Actionable Clinical Recommendations -->
-      <div class="section-title" id="recs-section-title">
+      <div class="section-title">
         <span>Actionable Clinical Recommendations & Next Steps</span>
       </div>
-      <div class="recommendations-container" id="recommendations-list" onclick="inspectResource('DiagnosticReport')">
-        <!-- Dynamically Populated -->
-      </div>
+      <div class="recommendations-container" id="recommendations-list" onclick="inspectResource('DiagnosticReport')"></div>
 
-      <!-- Assay Methodology & Limitations Grid -->
       <div class="narrative-grid">
-        <div class="clinical-card" id="card-methodology" onclick="inspectResource('DiagnosticReport')">
+        <div class="clinical-card" onclick="inspectResource('DiagnosticReport')">
           <div class="clinical-card-title">Assay Methodology & Platform</div>
           <div id="methodology-text">Sequencing and biomarker quantification details.</div>
         </div>
-        <div class="clinical-card" id="card-limitations" onclick="inspectResource('DiagnosticReport')">
+        <div class="clinical-card" onclick="inspectResource('DiagnosticReport')">
           <div class="clinical-card-title">Intended Use & Clinical Limitations</div>
           <div id="limitations-text">Assay screening limitations and diagnostic caveats.</div>
         </div>
       </div>
-
     </section>
 
-    <!-- Right: Interactive FHIR Resource Inspector -->
     <section id="fhir-inspector">
       <div class="inspector-header">
         <div class="inspector-title">
@@ -1015,50 +1070,73 @@
         <div style="font-size: 11px; color: #94a3b8;" id="inspected-resource-id">Transaction Bundle</div>
       </div>
 
-      <div class="resource-tabs" id="resource-tabs-bar">
-        <!-- Dynamically Populated Tabs -->
-      </div>
+      <div class="resource-tabs" id="resource-tabs-bar"></div>
 
       <div class="json-code-container">
         <pre id="json-display"></pre>
       </div>
     </section>
-
   </main>
 
   <script>
-    // Embedded Active Report FHIR JSON Bundle
-    let ACTIVE_BUNDLE = {"resourceType": "Bundle", "id": "d360b052-21f3-4ebd-91e6-427901f382ca", "type": "transaction", "timestamp": "2026-12-05T03:59:10Z", "entry": [{"fullUrl": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa", "resource": {"resourceType": "Patient", "id": "6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ePatient:\u003c/b\u003e Robert T. Sample\u003c/p\u003e\u003c/div\u003e"}, "identifier": [{"use": "usual", "type": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "MR", "display": "Medical Record Number"}]}, "system": "http://example.org/fhir/sid/mrn", "value": "SYN-MRN-8849102"}], "active": true, "name": [{"use": "official", "text": "Robert T. Sample", "family": "Sample", "given": ["Robert", "T."]}], "gender": "male", "birthDate": "1968-11-23"}, "request": {"method": "POST", "url": "Patient"}}, {"fullUrl": "urn:uuid:4d586125-3597-4d0c-9833-1287517f504d", "resource": {"resourceType": "Practitioner", "id": "4d586125-3597-4d0c-9833-1287517f504d", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ePractitioner:\u003c/b\u003e Dr. Marcus Vance, MD\u003c/p\u003e\u003c/div\u003e"}, "active": true, "name": [{"use": "official", "text": "Dr. Marcus Vance, MD"}], "identifier": [{"system": "http://hl7.org/fhir/sid/us-npi", "value": "9982736450"}]}, "request": {"method": "POST", "url": "Practitioner"}}, {"fullUrl": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a", "resource": {"resourceType": "Organization", "id": "1d6b795e-f5e0-4f36-8709-b66ad74eb97a", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eLaboratory:\u003c/b\u003e MOLECULAR GENOMICS REFERENCE LABORATORY\u003c/p\u003e\u003c/div\u003e"}, "active": true, "name": "MOLECULAR GENOMICS REFERENCE LABORATORY", "identifier": [{"system": "urn:oid:2.16.840.1.113883.4.7", "value": "00D9981245"}, {"system": "urn:oid:2.16.840.1.113883.4.3.38", "value": "7748123"}], "address": [{"use": "work", "text": "1000 Synthetic Innovation Way, Suite 400, Fictional City, CA 94000"}]}, "request": {"method": "POST", "url": "Organization"}}, {"fullUrl": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f", "resource": {"resourceType": "Specimen", "id": "5c649625-8460-4b87-a503-e1e2b8603d7f", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eSpecimen ID:\u003c/b\u003e SYN-SPEC-MCED-4491 (Blood / Plasma)\u003c/p\u003e\u003c/div\u003e"}, "identifier": [{"system": "http://example.org/fhir/sid/specimen-id", "value": "SYN-SPEC-MCED-4491"}], "status": "available", "type": {"coding": [{"code": "119361006", "display": "Plasma specimen", "system": "http://snomed.info/sct"}], "text": "Blood / Plasma"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "collection": {"collectedDateTime": "2026-08-01", "quantity": {"value": 10.0, "unit": "mL", "system": "http://unitsofmeasure.org", "code": "mL"}}, "receivedTime": "2026-08-02", "container": [{"type": {"text": "Cell-Free DNA BCT (10.0 mL)"}}]}, "request": {"method": "POST", "url": "Specimen"}}, {"fullUrl": "urn:uuid:8ef36839-e559-4ae3-9b75-002fc0f9a8b2", "resource": {"resourceType": "Observation", "id": "8ef36839-e559-4ae3-9b75-002fc0f9a8b2", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eCancer Signal Status:\u003c/b\u003e Cancer Signal Not Detected\u003c/p\u003e\u003c/div\u003e"}, "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}]}], "code": {"coding": [{"system": "http://loinc.org", "code": "94076-7", "display": "Cancer Signal Status"}], "text": "Cancer Signal Status"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "performer": [{"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": {"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}, "valueString": "Cancer Signal Not Detected", "referenceRange": [{"text": "Cancer Signal Not Detected"}], "interpretation": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", "code": "N", "display": "Normal"}]}]}, "request": {"method": "POST", "url": "Observation"}}, {"fullUrl": "urn:uuid:d5f1a22b-01b1-4bf8-af90-e6d5303e4c26", "resource": {"resourceType": "Observation", "id": "d5f1a22b-01b1-4bf8-af90-e6d5303e4c26", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ePredicted Cancer Signal Origin 1:\u003c/b\u003e None Detected\u003c/p\u003e\u003c/div\u003e"}, "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}]}], "code": {"coding": [{"system": "http://loinc.org", "code": "94077-5", "display": "Predicted Cancer Signal Origin 1"}], "text": "Predicted Cancer Signal Origin 1"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "performer": [{"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": {"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}, "valueString": "None Detected", "referenceRange": [{"text": "None"}], "interpretation": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", "code": "N", "display": "Normal"}]}]}, "request": {"method": "POST", "url": "Observation"}}, {"fullUrl": "urn:uuid:d78de95c-0846-4d91-8cf6-f7d0af7587d1", "resource": {"resourceType": "Observation", "id": "d78de95c-0846-4d91-8cf6-f7d0af7587d1", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ecfDNA Concentration:\u003c/b\u003e 8.4\u003c/p\u003e\u003c/div\u003e"}, "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}]}], "code": {"coding": [{"system": "http://example.org/fhir/CodeSystem/local-lab-codes", "code": "LOCAL", "display": "cfDNA Concentration"}], "text": "cfDNA Concentration"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "performer": [{"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": {"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}, "valueQuantity": {"value": 8.4, "unit": "ng/mL", "system": "http://unitsofmeasure.org", "code": "ng/mL"}, "referenceRange": [{"text": "5.0 - 25.0 ng/mL", "low": {"value": 5.0, "unit": "ng/mL"}, "high": {"value": 25.0, "unit": "ng/mL"}}], "interpretation": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", "code": "N", "display": "Normal"}]}]}, "request": {"method": "POST", "url": "Observation"}}, {"fullUrl": "urn:uuid:3a7b7e4f-c01a-49af-ae64-5be735e28ca1", "resource": {"resourceType": "Observation", "id": "3a7b7e4f-c01a-49af-ae64-5be735e28ca1", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eBisulfite Conversion Efficiency:\u003c/b\u003e 99.8\u003c/p\u003e\u003c/div\u003e"}, "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}]}], "code": {"coding": [{"system": "http://example.org/fhir/CodeSystem/local-lab-codes", "code": "LOCAL", "display": "Bisulfite Conversion Efficiency"}], "text": "Bisulfite Conversion Efficiency"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "performer": [{"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": {"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}, "valueQuantity": {"value": 99.8, "unit": "%", "system": "http://unitsofmeasure.org", "code": "%"}, "referenceRange": [{"text": "\u003e= 99.0%", "low": {"value": 99.0, "unit": "%"}}], "interpretation": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", "code": "N", "display": "Normal"}]}]}, "request": {"method": "POST", "url": "Observation"}}, {"fullUrl": "urn:uuid:669d0ab1-3314-486d-a109-a34bc7fd86e1", "resource": {"resourceType": "Observation", "id": "669d0ab1-3314-486d-a109-a34bc7fd86e1", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eSequencing Coverage Depth:\u003c/b\u003e 31200.0\u003c/p\u003e\u003c/div\u003e"}, "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}]}], "code": {"coding": [{"system": "http://example.org/fhir/CodeSystem/local-lab-codes", "code": "LOCAL", "display": "Sequencing Coverage Depth"}], "text": "Sequencing Coverage Depth"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "performer": [{"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": {"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}, "valueQuantity": {"value": 31200.0, "unit": "x", "system": "http://unitsofmeasure.org", "code": "x"}, "referenceRange": [{"text": "\u003e= 20,000x", "low": {"value": 20000.0, "unit": "x"}}], "interpretation": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", "code": "N", "display": "Normal"}]}]}, "request": {"method": "POST", "url": "Observation"}}, {"fullUrl": "urn:uuid:34240207-a5b3-4501-8728-694695a37ce2", "resource": {"resourceType": "Observation", "id": "34240207-a5b3-4501-8728-694695a37ce2", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eSequencing QC Pass Rate:\u003c/b\u003e 99.4\u003c/p\u003e\u003c/div\u003e"}, "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}]}], "code": {"coding": [{"system": "http://example.org/fhir/CodeSystem/local-lab-codes", "code": "LOCAL", "display": "Sequencing QC Pass Rate"}], "text": "Sequencing QC Pass Rate"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "performer": [{"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": {"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}, "valueQuantity": {"value": 99.4, "unit": "%", "system": "http://unitsofmeasure.org", "code": "%"}, "referenceRange": [{"text": "\u003e= 95.0%", "low": {"value": 95.0, "unit": "%"}}], "interpretation": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", "code": "N", "display": "Normal"}]}]}, "request": {"method": "POST", "url": "Observation"}}, {"fullUrl": "urn:uuid:fcfbaf16-5965-4bac-a283-a77d168e46a9", "resource": {"resourceType": "DiagnosticReport", "id": "fcfbaf16-5965-4bac-a283-a77d168e46a9", "text": {"status": "generated", "div": "\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003ch2\u003eMulti-Cancer Early Detection Screening Report\u003c/h2\u003e\u003cp\u003e\u003cb\u003eConclusion:\u003c/b\u003e No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.\u003c/p\u003e\u003c/div\u003e"}, "identifier": [{"system": "http://example.org/fhir/sid/report-accession", "value": "SYN-SPEC-MCED-4491"}], "status": "final", "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v2-0074", "code": "LAB", "display": "Laboratory"}]}], "code": {"coding": [{"code": "94076-7", "display": "Cancer signal methylation analysis in cell-free DNA panel", "system": "http://loinc.org"}], "text": "Multi-Cancer Early Detection Screening Report"}, "subject": {"reference": "urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"}, "effectiveDateTime": "2026-08-01", "issued": "2026-08-06T00:00:00Z", "performer": [{"reference": "urn:uuid:4d586125-3597-4d0c-9833-1287517f504d"}, {"reference": "urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}], "specimen": [{"reference": "urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}], "conclusion": "No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.\n\nClinical Interpretation: A 'Cancer Signal Not Detected' result indicates that the targeted cell-free DNA methylation signatures associated with 50+ cancer types were not identified at actionable thresholds in this specimen. Recommended next steps include: - Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate screening) as medically indicated. - Follow-up: Regular annual wellness examinations with primary care physician.\n\nRecommended Next Steps:\n- identified at actionable thresholds in this specimen. Recommended next steps include:\n- Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate\n- screening) as medically indicated.\n- Follow-up: Regular annual wellness examinations with primary care physician.\n\nMethodology: Plasma cfDNA is extracted and treated with targeted bisulfite conversion followed by deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Epigenetic methylation patterns are evaluated using classification models calibrated across multi-organ tissue datasets.\n\nLimitations: A negative result does not eliminate the risk of cancer. Certain indolent tumors or cancers shedding low levels of cfDNA may not be detected.\n\nLaboratory Director Authorization: Dr. Eleanor Hayes, MD, PhD, FCAP | Electronically Signed | CLIA ID: 00D9981245", "result": [{"reference": "urn:uuid:8ef36839-e559-4ae3-9b75-002fc0f9a8b2"}, {"reference": "urn:uuid:d5f1a22b-01b1-4bf8-af90-e6d5303e4c26"}, {"reference": "urn:uuid:d78de95c-0846-4d91-8cf6-f7d0af7587d1"}, {"reference": "urn:uuid:3a7b7e4f-c01a-49af-ae64-5be735e28ca1"}, {"reference": "urn:uuid:669d0ab1-3314-486d-a109-a34bc7fd86e1"}, {"reference": "urn:uuid:34240207-a5b3-4501-8728-694695a37ce2"}]}, "request": {"method": "POST", "url": "DiagnosticReport"}}]};
+    let ACTIVE_BUNDLE = {"resourceType":"Bundle","id":"d360b052-21f3-4ebd-91e6-427901f382ca","type":"transaction","timestamp":"2026-12-05T03:59:10Z","entry":[{"fullUrl":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa","resource":{"resourceType":"Patient","id":"6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ePatient:\u003c/b\u003e Robert T. Sample\u003c/p\u003e\u003c/div\u003e"},"identifier":[{"use":"usual","type":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v2-0203","code":"MR","display":"Medical Record Number"}]},"system":"http://example.org/fhir/sid/mrn","value":"SYN-MRN-8849102"}],"active":true,"name":[{"use":"official","text":"Robert T. Sample","family":"Sample","given":["Robert","T."]}],"gender":"male","birthDate":"1968-11-23"},"request":{"method":"POST","url":"Patient"}},{"fullUrl":"urn:uuid:4d586125-3597-4d0c-9833-1287517f504d","resource":{"resourceType":"Practitioner","id":"4d586125-3597-4d0c-9833-1287517f504d","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ePractitioner:\u003c/b\u003e Dr. Marcus Vance, MD\u003c/p\u003e\u003c/div\u003e"},"active":true,"name":[{"use":"official","text":"Dr. Marcus Vance, MD"}],"identifier":[{"system":"http://hl7.org/fhir/sid/us-npi","value":"9982736450"}]},"request":{"method":"POST","url":"Practitioner"}},{"fullUrl":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a","resource":{"resourceType":"Organization","id":"1d6b795e-f5e0-4f36-8709-b66ad74eb97a","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eLaboratory:\u003c/b\u003e MOLECULAR GENOMICS REFERENCE LABORATORY\u003c/p\u003e\u003c/div\u003e"},"active":true,"name":"MOLECULAR GENOMICS REFERENCE LABORATORY","identifier":[{"system":"urn:oid:2.16.840.1.113883.4.7","value":"00D9981245"},{"system":"urn:oid:2.16.840.1.113883.4.3.38","value":"7748123"}],"address":[{"use":"work","text":"1000 Synthetic Innovation Way, Suite 400, Fictional City, CA 94000"}]},"request":{"method":"POST","url":"Organization"}},{"fullUrl":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f","resource":{"resourceType":"Specimen","id":"5c649625-8460-4b87-a503-e1e2b8603d7f","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eSpecimen ID:\u003c/b\u003e SYN-SPEC-MCED-4491 (Blood / Plasma)\u003c/p\u003e\u003c/div\u003e"},"identifier":[{"system":"http://example.org/fhir/sid/specimen-id","value":"SYN-SPEC-MCED-4491"}],"status":"available","type":{"coding":[{"code":"119361006","display":"Plasma specimen","system":"http://snomed.info/sct"}],"text":"Blood / Plasma"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"collection":{"collectedDateTime":"2026-08-01","quantity":{"value":10.0,"unit":"mL","system":"http://unitsofmeasure.org","code":"mL"}},"receivedTime":"2026-08-02","container":[{"type":{"text":"Cell-Free DNA BCT (10.0 mL)"}}]},"request":{"method":"POST","url":"Specimen"}},{"fullUrl":"urn:uuid:8ef36839-e559-4ae3-9b75-002fc0f9a8b2","resource":{"resourceType":"Observation","id":"8ef36839-e559-4ae3-9b75-002fc0f9a8b2","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eCancer Signal Status:\u003c/b\u003e Cancer Signal Not Detected\u003c/p\u003e\u003c/div\u003e"},"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"laboratory","display":"Laboratory"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"94076-7","display":"Cancer Signal Status"}],"text":"Cancer Signal Status"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","performer":[{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"},"valueString":"Cancer Signal Not Detected","referenceRange":[{"text":"Cancer Signal Not Detected"}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N","display":"Normal"}]}]},"request":{"method":"POST","url":"Observation"}},{"fullUrl":"urn:uuid:d5f1a22b-01b1-4bf8-af90-e6d5303e4c26","resource":{"resourceType":"Observation","id":"d5f1a22b-01b1-4bf8-af90-e6d5303e4c26","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ePredicted Cancer Signal Origin 1:\u003c/b\u003e None Detected\u003c/p\u003e\u003c/div\u003e"},"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"laboratory","display":"Laboratory"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"94077-5","display":"Predicted Cancer Signal Origin 1"}],"text":"Predicted Cancer Signal Origin 1"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","performer":[{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"},"valueString":"None Detected","referenceRange":[{"text":"None"}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N","display":"Normal"}]}]},"request":{"method":"POST","url":"Observation"}},{"fullUrl":"urn:uuid:d78de95c-0846-4d91-8cf6-f7d0af7587d1","resource":{"resourceType":"Observation","id":"d78de95c-0846-4d91-8cf6-f7d0af7587d1","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003ecfDNA Concentration:\u003c/b\u003e 8.4\u003c/p\u003e\u003c/div\u003e"},"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"laboratory","display":"Laboratory"}]}],"code":{"coding":[{"system":"http://example.org/fhir/CodeSystem/local-lab-codes","code":"LOCAL","display":"cfDNA Concentration"}],"text":"cfDNA Concentration"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","performer":[{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"},"valueQuantity":{"value":8.4,"unit":"ng/mL","system":"http://unitsofmeasure.org","code":"ng/mL"},"referenceRange":[{"text":"5.0 - 25.0 ng/mL","low":{"value":5.0,"unit":"ng/mL"},"high":{"value":25.0,"unit":"ng/mL"}}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N","display":"Normal"}]}]},"request":{"method":"POST","url":"Observation"}},{"fullUrl":"urn:uuid:3a7b7e4f-c01a-49af-ae64-5be735e28ca1","resource":{"resourceType":"Observation","id":"3a7b7e4f-c01a-49af-ae64-5be735e28ca1","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eBisulfite Conversion Efficiency:\u003c/b\u003e 99.8\u003c/p\u003e\u003c/div\u003e"},"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"laboratory","display":"Laboratory"}]}],"code":{"coding":[{"system":"http://example.org/fhir/CodeSystem/local-lab-codes","code":"LOCAL","display":"Bisulfite Conversion Efficiency"}],"text":"Bisulfite Conversion Efficiency"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","performer":[{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"},"valueQuantity":{"value":99.8,"unit":"%","system":"http://unitsofmeasure.org","code":"%"},"referenceRange":[{"text":"\u003e= 99.0%","low":{"value":99.0,"unit":"%"}}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N","display":"Normal"}]}]},"request":{"method":"POST","url":"Observation"}},{"fullUrl":"urn:uuid:669d0ab1-3314-486d-a109-a34bc7fd86e1","resource":{"resourceType":"Observation","id":"669d0ab1-3314-486d-a109-a34bc7fd86e1","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eSequencing Coverage Depth:\u003c/b\u003e 31200.0\u003c/p\u003e\u003c/div\u003e"},"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"laboratory","display":"Laboratory"}]}],"code":{"coding":[{"system":"http://example.org/fhir/CodeSystem/local-lab-codes","code":"LOCAL","display":"Sequencing Coverage Depth"}],"text":"Sequencing Coverage Depth"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","performer":[{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"},"valueQuantity":{"value":31200.0,"unit":"x","system":"http://unitsofmeasure.org","code":"x"},"referenceRange":[{"text":"\u003e= 20,000x","low":{"value":20000.0,"unit":"x"}}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N","display":"Normal"}]}]},"request":{"method":"POST","url":"Observation"}},{"fullUrl":"urn:uuid:34240207-a5b3-4501-8728-694695a37ce2","resource":{"resourceType":"Observation","id":"34240207-a5b3-4501-8728-694695a37ce2","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003cp\u003e\u003cb\u003eSequencing QC Pass Rate:\u003c/b\u003e 99.4\u003c/p\u003e\u003c/div\u003e"},"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"laboratory","display":"Laboratory"}]}],"code":{"coding":[{"system":"http://example.org/fhir/CodeSystem/local-lab-codes","code":"LOCAL","display":"Sequencing QC Pass Rate"}],"text":"Sequencing QC Pass Rate"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","performer":[{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"},"valueQuantity":{"value":99.4,"unit":"%","system":"http://unitsofmeasure.org","code":"%"},"referenceRange":[{"text":"\u003e= 95.0%","low":{"value":95.0,"unit":"%"}}],"interpretation":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation","code":"N","display":"Normal"}]}]},"request":{"method":"POST","url":"Observation"}},{"fullUrl":"urn:uuid:fcfbaf16-5965-4bac-a283-a77d168e46a9","resource":{"resourceType":"DiagnosticReport","id":"fcfbaf16-5965-4bac-a283-a77d168e46a9","text":{"status":"generated","div":"\u003cdiv xmlns=\"http://www.w3.org/1999/xhtml\"\u003e\u003ch2\u003eMulti-Cancer Early Detection Screening Report\u003c/h2\u003e\u003cp\u003e\u003cb\u003eConclusion:\u003c/b\u003e No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.\u003c/p\u003e\u003c/div\u003e"},"identifier":[{"system":"http://example.org/fhir/sid/report-accession","value":"SYN-SPEC-MCED-4491"}],"status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v2-0074","code":"LAB","display":"Laboratory"}]}],"code":{"coding":[{"code":"94076-7","display":"Cancer signal methylation analysis in cell-free DNA panel","system":"http://loinc.org"}],"text":"Multi-Cancer Early Detection Screening Report"},"subject":{"reference":"urn:uuid:6bcd4a2b-86b7-45dd-a3e1-c19d62d2f2aa"},"effectiveDateTime":"2026-08-01","issued":"2026-08-06T00:00:00Z","performer":[{"reference":"urn:uuid:4d586125-3597-4d0c-9833-1287517f504d"},{"reference":"urn:uuid:1d6b795e-f5e0-4f36-8709-b66ad74eb97a"}],"specimen":[{"reference":"urn:uuid:5c649625-8460-4b87-a503-e1e2b8603d7f"}],"conclusion":"No cancer signal was detected in this synthetic cell-free DNA (cfDNA) blood sample. Methylation patterns analyzed across target genomic regions are consistent with non-malignant profiles. This result does not completely rule out the presence of all types of malignancy.\n\nClinical Interpretation: A 'Cancer Signal Not Detected' result indicates that the targeted cell-free DNA methylation signatures associated with 50+ cancer types were not identified at actionable thresholds in this specimen. Recommended next steps include: - Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate screening) as medically indicated. - Follow-up: Regular annual wellness examinations with primary care physician.\n\nRecommended Next Steps:\n- identified at actionable thresholds in this specimen. Recommended next steps include:\n- Routine screening: Continue age-appropriate standard preventative screening guidelines (such as colonoscopy, mammography, and prostate\n- screening) as medically indicated.\n- Follow-up: Regular annual wellness examinations with primary care physician.\n\nMethodology: Plasma cfDNA is extracted and treated with targeted bisulfite conversion followed by deep Next-Generation Sequencing (NGS) on high-throughput sequencing instruments. Epigenetic methylation patterns are evaluated using classification models calibrated across multi-organ tissue datasets.\n\nLimitations: A negative result does not eliminate the risk of cancer. Certain indolent tumors or cancers shedding low levels of cfDNA may not be detected.\n\nLaboratory Director Authorization: Dr. Eleanor Hayes, MD, PhD, FCAP | Electronically Signed | CLIA ID: 00D9981245","result":[{"reference":"urn:uuid:8ef36839-e559-4ae3-9b75-002fc0f9a8b2"},{"reference":"urn:uuid:d5f1a22b-01b1-4bf8-af90-e6d5303e4c26"},{"reference":"urn:uuid:d78de95c-0846-4d91-8cf6-f7d0af7587d1"},{"reference":"urn:uuid:3a7b7e4f-c01a-49af-ae64-5be735e28ca1"},{"reference":"urn:uuid:669d0ab1-3314-486d-a109-a34bc7fd86e1"},{"reference":"urn:uuid:34240207-a5b3-4501-8728-694695a37ce2"}]},"request":{"method":"POST","url":"DiagnosticReport"}}]};
     let currentSelectedResource = null;
     let activeCategoryFilter = 'all';
+    let toastTimerId = null;
+    let activeTabEl = null;
+    let activeCardEl = null;
+    let tabById = new Map();
+    let activeResourceByType = new Map();
+    let renderedBiomarkerIndex = [];
+    const highlightedJsonCache = new WeakMap();
 
     const INTERP_DISPLAY_MAP = { A: 'Abnormal', H: 'High', HH: 'High', L: 'Low', LL: 'Low' };
     const ABNORMAL_HIGH_CODES = new Set(['A', 'H', 'POS', 'DET', 'AA', 'HH']);
     const LOW_CODES = new Set(['L', 'LL']);
+    const CATEGORY_FILTERS = ['all', 'flagged', 'quantitative', 'genomic'];
+    const FILTER_KEY_BY_CATEGORY = { flagged: 'isFlagged', quantitative: 'isQuant', genomic: 'isGenomic' };
+    const VIEW_MODES = ['split', 'clinical', 'json'];
+    const VIEW_CLASS_BY_MODE = { clinical: 'view-clinical-only', json: 'view-json-only' };
     const CARD_BY_RESOURCE_TYPE = {
-      Patient: ['card-patient'],
-      Practitioner: ['card-provider'],
-      Organization: ['card-organization'],
-      Specimen: ['card-specimen'],
-      DiagnosticReport: ['diagnostic-banner', 'card-methodology'],
+      Patient: 'card-patient',
+      Practitioner: 'card-provider',
+      Organization: 'card-organization',
+      Specimen: 'card-specimen',
+      DiagnosticReport: 'diagnostic-banner',
     };
+    const HTML_ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    const PANEL_CLASSIFICATION_RULES = [
+      { pattern: /prostate|phi|psa/i, title: 'Prostate Health Index and Early Cancer Biomarker Panel', loinc: '72305-6' },
+      { pattern: /colorectal|liquid biopsy|ctdna|sept9/i, title: 'Liquid Biopsy Colorectal ctDNA Early Screening Report', loinc: '94078-3' },
+      { pattern: /hereditary|brca|genetic|ngs panel/i, title: 'Hereditary Cancer Risk 15-Gene NGS Panel', loinc: '79207-7' },
+      { pattern: /early detection|mced|cancer signal/i, title: 'Multi-Cancer Early Detection Screening Report', loinc: '94076-7' },
+    ];
+
+    function appendChildrenBatched(container, nodes) {
+      if (typeof document.createDocumentFragment === 'function') {
+        const frag = document.createDocumentFragment();
+        for (const node of nodes) frag.appendChild(node);
+        container.appendChild(frag);
+      } else {
+        for (const node of nodes) container.appendChild(node);
+      }
+    }
 
     function showToast(message, duration = 3000) {
       const toast = document.getElementById('status-toast');
       if (!toast) return;
+      if (toastTimerId && typeof clearTimeout === 'function') clearTimeout(toastTimerId);
       toast.textContent = message;
       toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, duration);
+      toastTimerId = setTimeout(() => {
+        toast.style.display = 'none';
+        toastTimerId = null;
+      }, duration);
     }
 
     // HTML Escape helper to prevent XSS in innerHTML sinks
     function escapeHtml(val) {
-      return String(val == null ? '' : val)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+      return String(val == null ? '' : val).replace(/[&<>"']/g, c => HTML_ESCAPE_MAP[c]);
     }
 
     // Safe localStorage wrappers (prevents SecurityError on strict file:// or sandboxed origins)
@@ -1069,48 +1147,104 @@
       try { localStorage.setItem(key, val); } catch (_) {}
     }
 
-    function initTheme() {
-      const savedTheme = safeStorageGet('fhir_viewer_theme');
-      if (savedTheme) {
-        setTheme(savedTheme);
-      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        setTheme('dark');
-      } else {
-        setTheme('light');
+    const THEME_STORAGE_KEY = 'fhir_viewer_theme';
+    const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
+    const THEME_BUTTON_IDS = ['themeBtnLight', 'themeBtnDark', 'themeBtnSystem'];
+    const VALID_THEMES = new Set(['light', 'dark', 'system']);
+    let currentThemePreference = 'system';
+    let themeButtons = [];
+
+    function normalizeThemePreference(value) {
+      return VALID_THEMES.has(value) ? value : 'system';
+    }
+
+    function getSystemPrefersDark() {
+      try {
+        return !!(window.matchMedia && window.matchMedia(DARK_MEDIA_QUERY).matches);
+      } catch (_) {
+        return false;
       }
+    }
+
+    function resolveEffectiveTheme(pref, systemPrefersDarkOverride) {
+      if (pref !== 'system') return pref;
+      const isSystemDark = typeof systemPrefersDarkOverride === 'boolean'
+        ? systemPrefersDarkOverride
+        : getSystemPrefersDark();
+      return isSystemDark ? 'dark' : 'light';
+    }
+
+    function updateThemeButtons(pref) {
+      for (const btn of themeButtons) {
+        const isActive = btn.getAttribute('data-theme') === pref;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      }
+    }
+
+    function applyEffectiveTheme(pref, systemPrefersDarkOverride) {
+      document.documentElement.setAttribute('data-theme', resolveEffectiveTheme(pref, systemPrefersDarkOverride));
+      updateThemeButtons(pref);
     }
 
     function setTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      safeStorageSet('fhir_viewer_theme', theme);
-      const btn = document.getElementById('btn-theme-toggle');
-      if (btn) {
-        btn.textContent = theme === 'dark' ? 'Light Theme' : 'Dark Theme';
-      }
+      const pref = normalizeThemePreference(theme);
+      currentThemePreference = pref;
+      safeStorageSet(THEME_STORAGE_KEY, pref);
+      applyEffectiveTheme(pref);
     }
 
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      setTheme(current === 'dark' ? 'light' : 'dark');
+    function bindSystemThemeListener() {
+      if (!window.matchMedia) return;
+      try {
+        const mediaQuery = window.matchMedia(DARK_MEDIA_QUERY);
+        if (!mediaQuery) return;
+        const onSystemChange = (event) => {
+          if (currentThemePreference !== 'system') return;
+          const isDark = typeof event?.matches === 'boolean' ? event.matches : getSystemPrefersDark();
+          applyEffectiveTheme('system', isDark);
+        };
+        if (typeof mediaQuery.addEventListener === 'function') {
+          mediaQuery.addEventListener('change', onSystemChange);
+        } else if (typeof mediaQuery.addListener === 'function') {
+          mediaQuery.addListener(onSystemChange);
+        }
+      } catch (_) {}
+    }
+
+    function initTheme() {
+      themeButtons = THEME_BUTTON_IDS.map(id => document.getElementById(id)).filter(Boolean);
+      currentThemePreference = normalizeThemePreference(safeStorageGet(THEME_STORAGE_KEY));
+      applyEffectiveTheme(currentThemePreference);
+
+      for (const btn of themeButtons) {
+        btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme')));
+      }
+      bindSystemThemeListener();
     }
 
     function syntaxHighlightJson(jsonObj) {
       if (!jsonObj) return '';
-      const jsonStr = JSON.stringify(jsonObj, null, 2);
-      return jsonStr.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(
+      const cached = highlightedJsonCache.get(jsonObj);
+      if (cached !== undefined) return cached;
+      const escaped = JSON.stringify(jsonObj, null, 2).replace(/[&<>]/g, c => HTML_ESCAPE_MAP[c]);
+      const highlighted = escaped.replace(
         /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
         function (match) {
+          const ch = match.charCodeAt(0);
           let cls = 'json-number';
-          if (/^"/.test(match)) {
-            cls = /:$/.test(match) ? 'json-key' : 'json-string';
-          } else if (/true|false/.test(match)) {
+          if (ch === 34) {
+            cls = match.charCodeAt(match.length - 1) === 58 ? 'json-key' : 'json-string';
+          } else if (ch === 116 || ch === 102) {
             cls = 'json-boolean';
-          } else if (/null/.test(match)) {
+          } else if (ch === 110) {
             cls = 'json-null';
           }
           return '<span class="' + cls + '">' + match + '</span>';
         }
       );
+      highlightedJsonCache.set(jsonObj, highlighted);
+      return highlighted;
     }
 
     // Normalize common date strings to validated ISO YYYY-MM-DD (returns '' if invalid)
@@ -1128,7 +1262,9 @@
       if (isoM) return validYmd(parseInt(isoM[1], 10), parseInt(isoM[2], 10), parseInt(isoM[3], 10));
       const mdyM = s.match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
       if (mdyM) {
-        const a = parseInt(mdyM[1], 10), b = parseInt(mdyM[2], 10), y = parseInt(mdyM[3], 10);
+        const a = parseInt(mdyM[1], 10);
+        const b = parseInt(mdyM[2], 10);
+        const y = parseInt(mdyM[3], 10);
         return validYmd(y, a, b) || validYmd(y, b, a);
       }
       const monMap = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -1140,135 +1276,79 @@
       return '';
     }
 
-    // Client-side Heuristic Plain-Text Lab Parser to FHIR R4 Bundle
-    function parseTextToFhirBundle(rawText) {
-      const genId = () => 'urn:uuid:' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-        const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+    function genUuid() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
         return v.toString(16);
       });
+    }
 
-      const patientUuid = genId();
-      const practitionerUuid = genId();
-      const orgUuid = genId();
-      const specimenUuid = genId();
-      const reportUuid = genId();
+    const uuidRef = (id) => ({ reference: `urn:uuid:${id}` });
+    const makePostEntry = (resource) => ({
+      fullUrl: `urn:uuid:${resource.id}`,
+      resource,
+      request: { method: 'POST', url: resource.resourceType },
+    });
 
-      let patName = "Unknown Patient";
-      let patDob = "";
-      let patGender = "unknown";
-      let patId = "MRN-" + Math.floor(100000 + Math.random() * 900000);
-
+    function extractPlainTextPatient(rawText) {
       const nameMatch = rawText.match(/(?:Name|Patient):\s*([^\n:,]+?)(?=\s*,?\s*(?:Provider|DOB|Sex|Gender|Patient ID|MRN|Specimen|Facility)\b|$|\n)/i);
-      if (nameMatch?.[1] && !nameMatch[1].toLowerCase().includes("information")) patName = nameMatch[1].trim();
-
+      const name = (nameMatch?.[1] && !nameMatch[1].toLowerCase().includes('information'))
+        ? nameMatch[1].trim()
+        : 'Unknown Patient';
       const dobMatch = rawText.match(/DOB:\s*([A-Za-z0-9\/\,\s\-\(\)Age]+?)(?=\s*,?\s*(?:Facility|Sex|Gender|Female|Male|Provider|Location|Collection|Patient ID|MRN)\b|$|\n)/i);
-      if (dobMatch) patDob = normalizeDateJs(dobMatch[1]);
-
+      const dob = dobMatch ? normalizeDateJs(dobMatch[1]) : '';
       const sexMatch = rawText.match(/(?:Sex|Gender):\s*([A-Za-z\-]+)/i);
-      if (sexMatch) {
-        const s = sexMatch[1].toLowerCase().trim();
-        if (s === 'f' || s === 'female') patGender = 'female';
-        else if (s === 'm' || s === 'male') patGender = 'male';
-        else if (s === 'other' || s === 'non-binary') patGender = 'other';
-      }
-
+      const sexRaw = sexMatch ? sexMatch[1].toLowerCase().trim() : '';
+      const gender = (sexRaw === 'f' || sexRaw === 'female') ? 'female'
+        : (sexRaw === 'm' || sexRaw === 'male') ? 'male'
+        : (sexRaw === 'other' || sexRaw === 'non-binary') ? 'other'
+        : 'unknown';
       const idMatch = rawText.match(/(?:Patient ID|MRN|Subject ID):\s*([A-Za-z0-9\-]+)/i);
-      if (idMatch) patId = idMatch[1].trim();
+      const mrn = idMatch ? idMatch[1].trim() : `MRN-${Math.floor(100000 + Math.random() * 900000)}`;
+      return { name, dob, gender, mrn };
+    }
 
-      // Only include Practitioner if found
-      let provName = "";
-      let provNpi = "";
-      const provMatch = rawText.match(/Provider:\s*([^\n:]+?)(?=\s*,?\s*(?:Specimen ID|Facility|NPI|Location|DOB|Collection)\b|$|\n)/i);
-      if (provMatch?.[1] && !provMatch[1].toLowerCase().includes("information")) provName = provMatch[1].trim().replace(/,\s*$/, '');
-      const npiMatch = rawText.match(/NPI:\s*([0-9]{10})/i);
-      if (npiMatch) provNpi = npiMatch[1].trim();
-
-      // Do not fabricate missing governance identifiers
-      let facName = "Clinical Diagnostic Laboratory";
-      let cliaId = "";
-      let capNum = "";
-
-      const firstLine = (rawText.split('\n')[0] || '').replace(/\(SYNTHETIC[^\)]*\)?/i, '').trim();
-      if (firstLine && /laboratory|lab|diagnostics|genomics|reference/i.test(firstLine)) {
-        facName = firstLine;
-      }
-      const cliaMatch = rawText.match(/CLIA(?:\s*ID)?:\s*([A-Za-z0-9]+)/i);
-      if (cliaMatch) cliaId = cliaMatch[1].trim();
-      const capMatch = rawText.match(/CAP(?:\s*Accr)?:\s*([0-9]+)/i);
-      if (capMatch) capNum = capMatch[1].trim();
-
-      let specType = "Biological Specimen";
-      let specId = "SPEC-" + Math.floor(10000 + Math.random() * 90000);
-      const todayIso = new Date().toISOString().split('T')[0];
-      let collDate = "";
-      let recDate = "";
-      let repDate = "";
-      let specTube = "";
-
-      const specIdMatch = rawText.match(/(?:Specimen ID|Accession #|Sample ID):\s*([A-Za-z0-9\-]+)/i);
-      if (specIdMatch) specId = specIdMatch[1].trim();
-      const specTypeMatch = rawText.match(/(?:Specimen Type|Sample Type|Specimen):\s*([A-Za-z0-9\s\/\-]+?)(?=\s*,?\s*(?:ID|Specimen ID|Collection|Collected|Received|Volume|Tube)\b|$|\n)/i);
-      if (specTypeMatch) specType = specTypeMatch[1].trim().replace(/,\s*$/, '');
+    function extractPlainTextSpecimen(rawText) {
+      const idMatch = rawText.match(/(?:Specimen ID|Accession #|Sample ID):\s*([A-Za-z0-9\-]+)/i);
+      const typeMatch = rawText.match(/(?:Specimen Type|Sample Type|Specimen):\s*([A-Za-z0-9\s\/\-]+?)(?=\s*,?\s*(?:ID|Specimen ID|Collection|Collected|Received|Volume|Tube)\b|$|\n)/i);
       const tubeMatch = rawText.match(/Tube:\s*([A-Za-z0-9\s\/\-\(\)\.]+?)(?=\s+(?:Collection|Received|Report)|$|\n)/i);
-      if (tubeMatch) specTube = tubeMatch[1].trim();
       const collMatch = rawText.match(/(?:Collection Date|Collected):\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s*,?\s*(?:Received|Report Date|DOB)\b|$|\n)/i);
-      if (collMatch) collDate = normalizeDateJs(collMatch[1]);
       const recMatch = rawText.match(/Received Date:\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s*,?\s*(?:Report Date|Specimen)\b|$|\n)/i);
-      if (recMatch) recDate = normalizeDateJs(recMatch[1]);
       const repMatch = rawText.match(/Report Date:\s*([A-Za-z0-9\/\,\s\-]+?)(?=\s*,?\s*(?:Test|Result|Summary)\b|$|\n)/i);
-      if (repMatch) repDate = normalizeDateJs(repMatch[1]);
+      return {
+        specId: idMatch ? idMatch[1].trim() : `SPEC-${Math.floor(10000 + Math.random() * 90000)}`,
+        specType: typeMatch ? typeMatch[1].trim().replace(/,\s*$/, '') : 'Biological Specimen',
+        specTube: tubeMatch ? tubeMatch[1].trim() : '',
+        collDate: collMatch ? normalizeDateJs(collMatch[1]) : '',
+        recDate: recMatch ? normalizeDateJs(recMatch[1]) : '',
+        repDate: repMatch ? normalizeDateJs(repMatch[1]) : '',
+      };
+    }
 
-      let conclusion = "Laboratory diagnostic panel complete.";
-      const summaryMatch = rawText.match(/Test Result Summary[\s\S]+?(?:Result:\s*[^\n]+\n)?([\s\S]+?)(?=Cancer Signal Origin|Clinical Interpretation|Quantitative|Observations|Detailed Genetic Variant|Biomarker Findings|Test Results|Origin 1|Priority|Methodology|Laboratory Observations|$)/i);
-      if (summaryMatch?.[1]) {
-        conclusion = summaryMatch[1].replace(/\n+/g, ' ').trim();
-      } else {
-        const concMatch = rawText.match(/Conclusion:\s*([\s\S]+?)(?=Recommended Next Steps|Methodology|Limitations|$)/i);
-        if (concMatch?.[1]) conclusion = concMatch[1].replace(/\n+/g, ' ').trim();
-      }
-
-      // Panel Title (specific organ/assay panels before generic early detection)
-      let panelTitle = "Laboratory Diagnostic Panel";
-      let panelLoinc = "11502-2";
-      if (/prostate|phi|psa/i.test(rawText)) {
-        panelTitle = "Prostate Health Index and Early Cancer Biomarker Panel";
-        panelLoinc = "72305-6";
-      } else if (/colorectal|liquid biopsy|ctdna|sept9/i.test(rawText)) {
-        panelTitle = "Liquid Biopsy Colorectal ctDNA Early Screening Report";
-        panelLoinc = "94078-3";
-      } else if (/hereditary|brca|genetic|ngs panel/i.test(rawText)) {
-        panelTitle = "Hereditary Cancer Risk 15-Gene NGS Panel";
-        panelLoinc = "79207-7";
-      } else if (/early detection|mced|cancer signal/i.test(rawText)) {
-        panelTitle = "Multi-Cancer Early Detection Screening Report";
-        panelLoinc = "94076-7";
-      }
-
+    function extractPlainTextObservations(rawText, patientId, effectiveDate) {
       const observations = [];
-      const obsUuids = [];
-      const effectiveDate = collDate || repDate || todayIso;
-      const issuedInstant = repDate ? `${repDate}T00:00:00Z` : new Date().toISOString();
-
       const hasCancerSignalNotDetected = /Cancer Signal Not Detected/i.test(rawText);
       const hasCancerSignalDetected = !hasCancerSignalNotDetected && /Cancer Signal Detected/i.test(rawText);
       if (hasCancerSignalDetected || hasCancerSignalNotDetected) {
-        const obsId = genId();
-        obsUuids.push(obsId);
         observations.push({
-          resourceType: "Observation",
-          id: obsId,
-          status: "final",
-          code: { coding: [{ system: "http://loinc.org", code: "94076-7", display: "Cancer signal methylation analysis in cell-free DNA" }], text: "Cancer Signal Status" },
-          subject: { reference: patientUuid },
+          resourceType: 'Observation',
+          id: genUuid(),
+          status: 'final',
+          code: { coding: [{ system: 'http://loinc.org', code: '94076-7', display: 'Cancer signal methylation analysis in cell-free DNA' }], text: 'Cancer Signal Status' },
+          subject: uuidRef(patientId),
           effectiveDateTime: effectiveDate,
-          valueString: hasCancerSignalDetected ? "Cancer Signal Detected" : "Cancer Signal Not Detected",
+          valueString: hasCancerSignalDetected ? 'Cancer Signal Detected' : 'Cancer Signal Not Detected',
           interpretation: [{
             coding: [{
-              system: "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
-              code: hasCancerSignalDetected ? "A" : "N",
-              display: hasCancerSignalDetected ? "Abnormal" : "Normal"
-            }]
-          }]
+              system: 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation',
+              code: hasCancerSignalDetected ? 'A' : 'N',
+              display: hasCancerSignalDetected ? 'Abnormal' : 'Normal',
+            }],
+          }],
         });
       }
 
@@ -1277,176 +1357,196 @@
       while ((origMatch = origRegex.exec(rawText)) !== null) {
         const origNum = origMatch[1];
         const tissue = origMatch[2].trim();
-        const freq = origMatch[3] || origMatch[4] || "";
-        const obsId = genId();
-        obsUuids.push(obsId);
+        const freq = origMatch[3] || origMatch[4] || '';
         observations.push({
-          resourceType: "Observation",
-          id: obsId,
-          status: "final",
-          code: { coding: [{ system: "http://loinc.org", code: "94077-5", display: `Predicted cancer signal origin ${origNum}` }], text: `Predicted Cancer Signal Origin ${origNum}` },
-          subject: { reference: patientUuid },
+          resourceType: 'Observation',
+          id: genUuid(),
+          status: 'final',
+          code: { coding: [{ system: 'http://loinc.org', code: '94077-5', display: `Predicted cancer signal origin ${origNum}` }], text: `Predicted Cancer Signal Origin ${origNum}` },
+          subject: uuidRef(patientId),
           effectiveDateTime: effectiveDate,
           valueString: `${tissue} (${freq})`,
           component: [
-            { code: { text: "Tissue" }, valueString: tissue },
-            { code: { text: "Accuracy Frequency" }, valueString: freq }
+            { code: { text: 'Tissue' }, valueString: tissue },
+            { code: { text: 'Accuracy Frequency' }, valueString: freq },
           ],
-          interpretation: [{ coding: [{ system: "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation", code: "A", display: "Abnormal" }] }]
+          interpretation: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation', code: 'A', display: 'Abnormal' }] }],
         });
       }
+      return observations;
+    }
 
-      // Assemble FHIR R4 Transaction Bundle (with valid request blocks per bdl-3)
+    // Client-side Heuristic Plain-Text Lab Parser to FHIR R4 Bundle
+    function parseTextToFhirBundle(rawText) {
+      const patientId = genUuid();
+      const orgId = genUuid();
+      const specimenId = genUuid();
+      const reportId = genUuid();
+
+      const pat = extractPlainTextPatient(rawText);
+      const spec = extractPlainTextSpecimen(rawText);
+
+      // Only include Practitioner if found; do not fabricate missing governance identifiers
+      const provMatch = rawText.match(/Provider:\s*([^\n:]+?)(?=\s*,?\s*(?:Specimen ID|Facility|NPI|Location|DOB|Collection)\b|$|\n)/i);
+      const provName = (provMatch?.[1] && !provMatch[1].toLowerCase().includes('information'))
+        ? provMatch[1].trim().replace(/,\s*$/, '')
+        : '';
+      const provNpi = rawText.match(/NPI:\s*([0-9]{10})/i)?.[1]?.trim() || '';
+
+      const firstLine = (rawText.split('\n')[0] || '').replace(/\(SYNTHETIC[^\)]*\)?/i, '').trim();
+      const facName = (firstLine && /laboratory|lab|diagnostics|genomics|reference/i.test(firstLine))
+        ? firstLine
+        : 'Clinical Diagnostic Laboratory';
+      const cliaId = rawText.match(/CLIA(?:\s*ID)?:\s*([A-Za-z0-9]+)/i)?.[1]?.trim() || '';
+      const capNum = rawText.match(/CAP(?:\s*Accr)?:\s*([0-9]+)/i)?.[1]?.trim() || '';
+
+      const summaryMatch = rawText.match(/Test Result Summary[\s\S]+?(?:Result:\s*[^\n]+\n)?([\s\S]+?)(?=Cancer Signal Origin|Clinical Interpretation|Quantitative|Observations|Detailed Genetic Variant|Biomarker Findings|Test Results|Origin 1|Priority|Methodology|Laboratory Observations|$)/i);
+      const concMatch = !summaryMatch?.[1]
+        ? rawText.match(/Conclusion:\s*([\s\S]+?)(?=Recommended Next Steps|Methodology|Limitations|$)/i)
+        : null;
+      const conclusion = (summaryMatch?.[1] || concMatch?.[1] || 'Laboratory diagnostic panel complete.')
+        .replace(/\n+/g, ' ')
+        .trim();
+
+      // Specific organ/assay panels matched before generic early detection
+      const panelRule = PANEL_CLASSIFICATION_RULES.find(r => r.pattern.test(rawText));
+      const panelTitle = panelRule ? panelRule.title : 'Laboratory Diagnostic Panel';
+      const panelLoinc = panelRule ? panelRule.loinc : '11502-2';
+
+      const todayIso = new Date().toISOString().split('T')[0];
+      const effectiveDate = spec.collDate || spec.repDate || todayIso;
+      const issuedInstant = spec.repDate ? `${spec.repDate}T00:00:00Z` : new Date().toISOString();
+      const observations = extractPlainTextObservations(rawText, patientId, effectiveDate);
+
       const patientResource = {
-        resourceType: "Patient",
-        id: patientUuid.replace('urn:uuid:', ''),
-        name: [{ use: "official", text: patName }],
-        gender: patGender,
-        identifier: [{ system: "http://example.org/fhir/sid/mrn", value: patId }]
+        resourceType: 'Patient',
+        id: patientId,
+        name: [{ use: 'official', text: pat.name }],
+        gender: pat.gender,
+        identifier: [{ system: 'http://example.org/fhir/sid/mrn', value: pat.mrn }],
       };
-      if (patDob) patientResource.birthDate = patDob;
+      if (pat.dob) patientResource.birthDate = pat.dob;
 
-      const orgResource = {
-        resourceType: "Organization",
-        id: orgUuid.replace('urn:uuid:', ''),
-        name: facName
-      };
+      const orgResource = { resourceType: 'Organization', id: orgId, name: facName };
       const orgIdentifiers = [];
-      if (cliaId) orgIdentifiers.push({ system: "urn:oid:2.16.840.1.113883.4.7", value: cliaId });
-      if (capNum) orgIdentifiers.push({ system: "urn:oid:2.16.840.1.113883.4.3.38", value: capNum });
+      if (cliaId) orgIdentifiers.push({ system: 'urn:oid:2.16.840.1.113883.4.7', value: cliaId });
+      if (capNum) orgIdentifiers.push({ system: 'urn:oid:2.16.840.1.113883.4.3.38', value: capNum });
       if (orgIdentifiers.length > 0) orgResource.identifier = orgIdentifiers;
 
       const specimenResource = {
-        resourceType: "Specimen",
-        id: specimenUuid.replace('urn:uuid:', ''),
-        type: { text: specType },
-        identifier: [{ system: "http://example.org/fhir/sid/specimen-id", value: specId }],
-        subject: { reference: patientUuid }
+        resourceType: 'Specimen',
+        id: specimenId,
+        type: { text: spec.specType },
+        identifier: [{ system: 'http://example.org/fhir/sid/specimen-id', value: spec.specId }],
+        subject: uuidRef(patientId),
       };
-      if (collDate) specimenResource.collection = { collectedDateTime: collDate };
-      if (recDate) specimenResource.receivedTime = recDate;
-      if (specTube) specimenResource.container = [{ type: { text: specTube } }];
+      if (spec.collDate) specimenResource.collection = { collectedDateTime: spec.collDate };
+      if (spec.recDate) specimenResource.receivedTime = spec.recDate;
+      if (spec.specTube) specimenResource.container = [{ type: { text: spec.specTube } }];
 
-      const performers = [{ reference: orgUuid }];
-      const entries = [
-        { fullUrl: patientUuid, resource: patientResource, request: { method: "POST", url: "Patient" } }
-      ];
-
+      const performers = [uuidRef(orgId)];
+      const resources = [patientResource];
       if (provName || provNpi) {
+        const practitionerId = genUuid();
         const practRes = {
-          resourceType: "Practitioner",
-          id: practitionerUuid.replace('urn:uuid:', ''),
-          name: [{ use: "official", text: provName || "Ordering Physician" }]
+          resourceType: 'Practitioner',
+          id: practitionerId,
+          name: [{ use: 'official', text: provName || 'Ordering Physician' }],
         };
-        if (provNpi) practRes.identifier = [{ system: "http://hl7.org/fhir/sid/us-npi", value: provNpi }];
-        entries.push({ fullUrl: practitionerUuid, resource: practRes, request: { method: "POST", url: "Practitioner" } });
-        performers.unshift({ reference: practitionerUuid });
+        if (provNpi) practRes.identifier = [{ system: 'http://hl7.org/fhir/sid/us-npi', value: provNpi }];
+        resources.push(practRes);
+        performers.unshift(uuidRef(practitionerId));
       }
 
-      entries.push(
-        { fullUrl: orgUuid, resource: orgResource, request: { method: "POST", url: "Organization" } },
-        { fullUrl: specimenUuid, resource: specimenResource, request: { method: "POST", url: "Specimen" } },
-        ...observations.map(obs => ({
-          fullUrl: obs.id,
-          resource: { ...obs, id: obs.id.replace('urn:uuid:', '') },
-          request: { method: "POST", url: "Observation" }
-        }))
-      );
-
       const reportResource = {
-        resourceType: "DiagnosticReport",
-        id: reportUuid.replace('urn:uuid:', ''),
-        status: "final",
-        code: { coding: [{ system: "http://loinc.org", code: panelLoinc, display: panelTitle }], text: panelTitle },
-        subject: { reference: patientUuid },
+        resourceType: 'DiagnosticReport',
+        id: reportId,
+        status: 'final',
+        code: { coding: [{ system: 'http://loinc.org', code: panelLoinc, display: panelTitle }], text: panelTitle },
+        subject: uuidRef(patientId),
         effectiveDateTime: effectiveDate,
         issued: issuedInstant,
         performer: performers,
-        specimen: [{ reference: specimenUuid }],
-        conclusion: conclusion
+        specimen: [uuidRef(specimenId)],
+        conclusion,
       };
-      if (obsUuids.length > 0) {
-        reportResource.result = obsUuids.map(u => ({ reference: u }));
+      if (observations.length > 0) {
+        reportResource.result = observations.map(obs => uuidRef(obs.id));
       }
-      entries.push({ fullUrl: reportUuid, resource: reportResource, request: { method: "POST", url: "DiagnosticReport" } });
+      resources.push(orgResource, specimenResource, ...observations, reportResource);
 
       return {
-        resourceType: "Bundle",
-        id: "bundle-" + Math.floor(100000 + Math.random() * 900000),
-        type: "transaction",
+        resourceType: 'Bundle',
+        id: 'bundle-' + Math.floor(100000 + Math.random() * 900000),
+        type: 'transaction',
         timestamp: new Date().toISOString(),
-        entry: entries
+        entry: resources.map(makePostEntry),
       };
     }
 
     function setCategoryFilter(category) {
       activeCategoryFilter = category;
-      document.getElementById('pill-all').classList.toggle('active', category === 'all');
-      document.getElementById('pill-flagged').classList.toggle('active', category === 'flagged');
-      document.getElementById('pill-quantitative').classList.toggle('active', category === 'quantitative');
-      document.getElementById('pill-genomic').classList.toggle('active', category === 'genomic');
+      for (const cat of CATEGORY_FILTERS) {
+        document.getElementById(`pill-${cat}`).classList.toggle('active', category === cat);
+      }
       filterBiomarkers();
     }
 
     function filterBiomarkers() {
       const q = (document.getElementById('biomarker-search').value || '').toLowerCase();
-      document.querySelectorAll('.biomarker-row').forEach(row => {
-        const text = row.getAttribute('data-search-text') || '';
-        const isFlagged = row.getAttribute('data-is-flagged') === 'true';
-        const isQuant = row.getAttribute('data-is-quant') === 'true';
-        const isGenomic = row.getAttribute('data-is-genomic') === 'true';
-
-        let matchesCategory = true;
-        if (activeCategoryFilter === 'flagged') matchesCategory = isFlagged;
-        else if (activeCategoryFilter === 'quantitative') matchesCategory = isQuant;
-        else if (activeCategoryFilter === 'genomic') matchesCategory = isGenomic;
-
-        row.style.display = (matchesCategory && text.includes(q)) ? 'flex' : 'none';
-      });
+      const filterKey = FILTER_KEY_BY_CATEGORY[activeCategoryFilter];
+      for (const item of renderedBiomarkerIndex) {
+        const visible = (!filterKey || item[filterKey]) && (!q || item.searchText.includes(q));
+        if (item.visible !== visible) {
+          item.visible = visible;
+          item.el.style.display = visible ? 'flex' : 'none';
+        }
+      }
     }
 
     function getObsInterpCode(obs, fallback = '') {
       return String(obs?.interpretation?.[0]?.coding?.[0]?.code || fallback).toUpperCase();
     }
 
-    function buildReferenceIndex(entries) {
-      const index = new Map();
+    function extractReportContext(bundle) {
+      const refIndex = new Map();
       const putIfAbsent = (key, resource) => {
-        if (key && !index.has(key)) index.set(key, resource);
+        if (key && !refIndex.has(key)) refIndex.set(key, resource);
       };
-      for (const e of entries) {
-        const r = e.resource;
+
+      const diagReports = [];
+      const patients = [];
+      const allObservations = [];
+      const firstByType = {};
+
+      for (const e of bundle.entry) {
+        const r = e?.resource;
+        if (!r || typeof r !== 'object') continue;
         putIfAbsent(e.fullUrl, r);
         if (r.id) {
           putIfAbsent(`${r.resourceType}/${r.id}`, r);
           putIfAbsent(`urn:uuid:${r.id}`, r);
         }
+        const rt = r.resourceType;
+        if (rt && !(rt in firstByType)) firstByType[rt] = r;
+        if (rt === 'DiagnosticReport') diagReports.push(r);
+        else if (rt === 'Patient') patients.push(r);
+        else if (rt === 'Observation') allObservations.push(r);
       }
-      return index;
-    }
 
-    function extractReportContext(bundle) {
-      const entries = bundle.entry.filter(e => e && e.resource && typeof e.resource === 'object');
-      const resources = entries.map(e => e.resource);
-      const refIndex = buildReferenceIndex(entries);
       const resolveRef = (ref) => (typeof ref === 'string' && ref ? (refIndex.get(ref) || null) : null);
-
-      const diagReports = resources.filter(r => r.resourceType === 'DiagnosticReport');
-      const patients = resources.filter(r => r.resourceType === 'Patient');
       const diagReport = diagReports[0] || {};
       const singlePatient = patients.length <= 1;
+      const fallbackResource = (type) => (singlePatient ? firstByType[type] : null) || {};
 
       // Scope linked resources strictly to the active DiagnosticReport so multi-patient bundles never mix records
       const patient = resolveRef(diagReport.subject?.reference) || patients[0] || {};
       const performerResources = Array.isArray(diagReport.performer)
         ? diagReport.performer.map(p => resolveRef(p?.reference)).filter(Boolean)
         : [];
-      const practitioner = performerResources.find(r => r.resourceType === 'Practitioner')
-        || (singlePatient ? resources.find(r => r.resourceType === 'Practitioner') : null) || {};
-      const organization = performerResources.find(r => r.resourceType === 'Organization')
-        || (singlePatient ? resources.find(r => r.resourceType === 'Organization') : null) || {};
-      const specimen = resolveRef(diagReport.specimen?.[0]?.reference)
-        || (singlePatient ? resources.find(r => r.resourceType === 'Specimen') : null) || {};
+      const practitioner = performerResources.find(r => r.resourceType === 'Practitioner') || fallbackResource('Practitioner');
+      const organization = performerResources.find(r => r.resourceType === 'Organization') || fallbackResource('Organization');
+      const specimen = resolveRef(diagReport.specimen?.[0]?.reference) || fallbackResource('Specimen');
 
       let observations = [];
       if (Array.isArray(diagReport.result) && diagReport.result.length > 0) {
@@ -1454,7 +1554,7 @@
           .map(r => resolveRef(r?.reference))
           .filter(r => r && r.resourceType === 'Observation');
       } else if (singlePatient) {
-        observations = resources.filter(r => r.resourceType === 'Observation');
+        observations = allObservations;
       }
 
       return { diagReports, patients, diagReport, patient, practitioner, organization, specimen, observations };
@@ -1501,7 +1601,7 @@
     }
 
     function computeAgeSuffix(patDob, refRaw) {
-      if (!patDob || patDob === 'N/A') return '';
+      if (!patDob) return '';
       const dobParts = patDob.split('-').map(p => parseInt(p, 10));
       if (!Number.isFinite(dobParts[0])) return '';
       const refDate = refRaw && !isNaN(Date.parse(refRaw)) ? new Date(refRaw) : new Date();
@@ -1521,7 +1621,7 @@
       const patDob = patient.birthDate || 'N/A';
       const patGender = (patient.gender || 'Unknown').toUpperCase();
       const patMrn = patient.identifier?.[0]?.value || 'N/A';
-      const ageStr = computeAgeSuffix(patDob, diagReport.issued || diagReport.effectiveDateTime || '');
+      const ageStr = computeAgeSuffix(patient.birthDate, diagReport.issued || diagReport.effectiveDateTime || '');
 
       document.getElementById('patient-name').textContent = patName;
       document.getElementById('patient-details').textContent = `DOB: ${patDob}${ageStr} | ${patGender} | MRN: ${patMrn}`;
@@ -1538,7 +1638,6 @@
       document.getElementById('specimen-details').textContent = `Specimen ID: ${specId}`;
       document.getElementById('time-collected').textContent = specCollDate;
       document.getElementById('time-received').textContent = specRecDate;
-      document.getElementById('time-processed').textContent = 'Assay QC';
       document.getElementById('time-reported').textContent = specRepDate;
 
       const docName = practitioner.name?.[0]?.text || 'Ordering Clinician';
@@ -1566,7 +1665,7 @@
       return 'Reference Range N/A';
     }
 
-    function buildRangeGaugeHtml(numVal, rr, unit, interpUpper) {
+    function parseReferenceBounds(rr) {
       const parseRefNum = (s) => {
         const v = parseFloat(String(s).replace(/,/g, ''));
         return Number.isFinite(v) ? v : null;
@@ -1590,22 +1689,35 @@
           high = parseRefNum(rangeM[2]);
         }
       }
+      return { low, high, refText };
+    }
 
-      let pct = 40;
-      let trackGradient = 'linear-gradient(to right, #86efac 0%, #86efac 65%, #fca5a5 65%, #fca5a5 100%)';
-
+    function computeGaugeTrack(numVal, low, high, interpUpper) {
+      const defaultGradient = 'linear-gradient(to right, #86efac 0%, #86efac 65%, #fca5a5 65%, #fca5a5 100%)';
+      const clampPct = (val) => (Number.isFinite(val) ? val : 40);
       if (interpUpper === 'H' || interpUpper === 'HH') {
-        pct = (high !== null && high > 0) ? Math.min(95, Math.max(72, 70 + ((numVal - high) / high) * 25)) : 85;
-      } else if (LOW_CODES.has(interpUpper)) {
-        trackGradient = 'linear-gradient(to right, #fca5a5 0%, #fca5a5 35%, #86efac 35%, #86efac 100%)';
-        pct = (low !== null && low > 0) ? Math.max(5, Math.min(30, 30 - ((low - numVal) / low) * 20)) : 15;
-      } else if (low !== null && high !== null && high > low) {
-        pct = Math.max(10, Math.min(60, 10 + ((numVal - low) / (high - low)) * 50));
-      } else if (high !== null && high > 0) {
-        pct = Math.max(10, Math.min(55, (numVal / high) * 50));
+        const pct = (high !== null && high > 0) ? Math.min(95, Math.max(72, 70 + ((numVal - high) / high) * 25)) : 85;
+        return { pct: clampPct(pct), trackGradient: defaultGradient };
       }
-      if (!Number.isFinite(pct)) pct = 40;
+      if (LOW_CODES.has(interpUpper)) {
+        const pct = (low !== null && low > 0) ? Math.max(5, Math.min(30, 30 - ((low - numVal) / low) * 20)) : 15;
+        return {
+          pct: clampPct(pct),
+          trackGradient: 'linear-gradient(to right, #fca5a5 0%, #fca5a5 35%, #86efac 35%, #86efac 100%)',
+        };
+      }
+      if (low !== null && high !== null && high > low) {
+        return { pct: clampPct(Math.max(10, Math.min(60, 10 + ((numVal - low) / (high - low)) * 50))), trackGradient: defaultGradient };
+      }
+      if (high !== null && high > 0) {
+        return { pct: clampPct(Math.max(10, Math.min(55, (numVal / high) * 50))), trackGradient: defaultGradient };
+      }
+      return { pct: 40, trackGradient: defaultGradient };
+    }
 
+    function buildRangeGaugeHtml(numVal, rr, unit, interpUpper) {
+      const { low, high, refText } = parseReferenceBounds(rr);
+      const { pct, trackGradient } = computeGaugeTrack(numVal, low, high, interpUpper);
       const unitSuffix = unit ? ` ${unit}` : '';
       const refDisplay = formatRefDisplay(refText, low, high, unitSuffix);
 
@@ -1620,6 +1732,37 @@
           </div>
         </div>
       `;
+    }
+
+    function resolveFlagClass(isFlagAbnormal, isFlagLow) {
+      if (isFlagAbnormal) return 'flag-high';
+      if (isFlagLow) return 'flag-low';
+      return 'flag-normal';
+    }
+
+    function buildSpecializedObservationHtml(obs, obsName, displayVal, numVal, unit, interpUpper) {
+      if (numVal !== null) {
+        return buildRangeGaugeHtml(numVal, obs.referenceRange?.[0] || {}, unit, interpUpper);
+      }
+      if (/predicted cancer signal origin/i.test(obsName)) {
+        const pctM = displayVal.match(/(\d+(?:\.\d+)?)\s*%/);
+        const rawPct = pctM ? parseFloat(pctM[1]) : 0;
+        const pctVal = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 0;
+        return `
+          <div class="origin-progress-bar">
+            <div class="origin-progress-fill" style="width: ${pctVal}%;"></div>
+          </div>
+        `;
+      }
+      if (Array.isArray(obs.component) && obs.component.length > 0) {
+        const chips = obs.component.map(c => {
+          const cName = c?.code?.text || 'Detail';
+          const cVal = c?.valueString || '';
+          return `<span class="variant-chip"><strong>${escapeHtml(cName)}:</strong> ${escapeHtml(cVal)}</span>`;
+        }).join('');
+        return `<div class="variant-chips-container">${chips}</div>`;
+      }
+      return '';
     }
 
     function buildBiomarkerRow(obs, idx) {
@@ -1642,41 +1785,21 @@
       const interpTextLower = interpText.toLowerCase();
       const isFlagAbnormal = ABNORMAL_HIGH_CODES.has(interpUpper) || interpTextLower.includes('abnormal') || interpTextLower.includes('pathogenic');
       const isFlagLow = LOW_CODES.has(interpUpper);
-      const flagClass = isFlagAbnormal ? 'flag-high' : (isFlagLow ? 'flag-low' : 'flag-normal');
-
+      const isFlagged = isFlagAbnormal || isFlagLow;
       const isQuant = numVal !== null;
       const isGenomic = /brca|kras|braf|tp53|palb2|chek2|cdh1|sept9|variant|mutation|gene/i.test(obsName) || /c\.|p\.|vaf|pathogenic/i.test(displayVal);
+      const searchText = `${obsName} ${loincCode} ${displayVal} ${interpText}`.toLowerCase();
 
       const row = document.createElement('div');
       row.className = 'biomarker-row';
       row.id = `obs-card-${obs.id}`;
-      row.setAttribute('data-search-text', `${obsName} ${loincCode} ${displayVal} ${interpText}`.toLowerCase());
-      row.setAttribute('data-is-flagged', (isFlagAbnormal || isFlagLow) ? 'true' : 'false');
+      row.setAttribute('data-search-text', searchText);
+      row.setAttribute('data-is-flagged', isFlagged ? 'true' : 'false');
       row.setAttribute('data-is-quant', isQuant ? 'true' : 'false');
       row.setAttribute('data-is-genomic', isGenomic ? 'true' : 'false');
       row.onclick = () => inspectResourceObject(obs);
 
-      let specializedHtml = '';
-      if (numVal !== null) {
-        specializedHtml = buildRangeGaugeHtml(numVal, obs.referenceRange?.[0] || {}, unit, interpUpper);
-      } else if (/predicted cancer signal origin/i.test(obsName)) {
-        const pctM = displayVal.match(/(\d+(?:\.\d+)?)\s*%/);
-        const rawPct = pctM ? parseFloat(pctM[1]) : 0;
-        const pctVal = Number.isFinite(rawPct) ? Math.max(0, Math.min(100, rawPct)) : 0;
-        specializedHtml = `
-          <div class="origin-progress-bar">
-            <div class="origin-progress-fill" style="width: ${pctVal}%;"></div>
-          </div>
-        `;
-      } else if (Array.isArray(obs.component) && obs.component.length > 0) {
-        const chips = obs.component.map(c => {
-          const cName = c?.code?.text || 'Detail';
-          const cVal = c?.valueString || '';
-          return `<span class="variant-chip"><strong>${escapeHtml(cName)}:</strong> ${escapeHtml(cVal)}</span>`;
-        }).join('');
-        if (chips) specializedHtml = `<div class="variant-chips-container">${chips}</div>`;
-      }
-
+      const specializedHtml = buildSpecializedObservationHtml(obs, obsName, displayVal, numVal, unit, interpUpper);
       row.innerHTML = `
         <div class="biomarker-header">
           <div>
@@ -1685,12 +1808,23 @@
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <div class="biomarker-result-val">${escapeHtml(displayVal)} <span class="biomarker-unit">${escapeHtml(unit)}</span></div>
-            <span class="flag-badge ${flagClass}">${escapeHtml(interpText)}</span>
+            <span class="flag-badge ${resolveFlagClass(isFlagAbnormal, isFlagLow)}">${escapeHtml(interpText)}</span>
           </div>
         </div>
         ${specializedHtml}
       `;
-      return row;
+      return { el: row, searchText, isFlagged, isQuant, isGenomic, visible: true };
+    }
+
+    function extractRecommendationsFromConclusion(fullText) {
+      const rawRecMatch = fullText.match(/Recommended Next Steps:?[\s\S]+?(?=Methodology|Limitations|Laboratory Director|$)/i);
+      if (!rawRecMatch) return [];
+      const recLines = [];
+      for (const line of rawRecMatch[0].split('\n')) {
+        const cleanLine = line.replace(/^-\s*|^Recommended Next Steps:?\s*/i, '').trim();
+        if (cleanLine.length > 10) recLines.push(cleanLine);
+      }
+      return recLines;
     }
 
     function renderClinicalNarrative(diagReport) {
@@ -1699,28 +1833,22 @@
       recsContainer.innerHTML = '';
 
       const fullText = diagReport.conclusion || '';
-      const recLines = [];
-      const rawRecMatch = fullText.match(/Recommended Next Steps:?[\s\S]+?(?=Methodology|Limitations|Laboratory Director|$)/i);
-      if (rawRecMatch) {
-        for (const line of rawRecMatch[0].split('\n')) {
-          const cleanLine = line.replace(/^-\s*|^Recommended Next Steps:?\s*/i, '').trim();
-          if (cleanLine.length > 10) recLines.push(cleanLine);
-        }
-      }
-
+      const recLines = extractRecommendationsFromConclusion(fullText);
+      const recNodes = [];
       if (recLines.length === 0) {
         const item = document.createElement('div');
         item.className = 'recommendation-item';
         item.textContent = 'No specific recommendations extracted from report.';
-        recsContainer.appendChild(item);
+        recNodes.push(item);
       } else {
         for (const rec of recLines) {
           const item = document.createElement('div');
           item.className = 'recommendation-item';
           item.innerHTML = `<strong>-</strong> ${escapeHtml(rec)}`;
-          recsContainer.appendChild(item);
+          recNodes.push(item);
         }
       }
+      appendChildrenBatched(recsContainer, recNodes);
 
       const methMatch = fullText.match(/Methodology:\s*([\s\S]+?)(?=Limitations|Laboratory Director|$)/i);
       const limMatch = fullText.match(/Limitations:\s*([\s\S]+?)(?=Laboratory Director|Methodology|$)/i);
@@ -1735,8 +1863,16 @@
       }
       if (!Array.isArray(bundle.entry)) return;
       ACTIVE_BUNDLE = bundle;
+      currentSelectedResource = null;
+      activeTabEl = null;
+      activeCardEl = null;
 
       const ctx = extractReportContext(bundle);
+      activeResourceByType = new Map();
+      for (const r of [ctx.diagReport, ctx.patient, ctx.practitioner, ctx.organization, ctx.specimen]) {
+        if (r && r.resourceType) activeResourceByType.set(r.resourceType, r);
+      }
+
       if (ctx.diagReports.length > 1 || ctx.patients.length > 1) {
         showToast(`Multi-report bundle detected (${Math.max(ctx.diagReports.length, ctx.patients.length)} reports). Showing first report only.`, 5000);
       }
@@ -1747,7 +1883,8 @@
       document.getElementById('obs-count-badge').textContent = `${ctx.observations.length} Observations`;
       const obsContainer = document.getElementById('biomarkers-list');
       obsContainer.innerHTML = '';
-      ctx.observations.forEach((obs, idx) => obsContainer.appendChild(buildBiomarkerRow(obs, idx)));
+      renderedBiomarkerIndex = ctx.observations.map((obs, idx) => buildBiomarkerRow(obs, idx));
+      appendChildrenBatched(obsContainer, renderedBiomarkerIndex.map(item => item.el));
 
       renderClinicalNarrative(ctx.diagReport);
       buildResourceTabs(bundle);
@@ -1757,92 +1894,94 @@
     function buildResourceTabs(bundle) {
       const tabsBar = document.getElementById('resource-tabs-bar');
       tabsBar.innerHTML = '';
+      tabById = new Map();
 
       const btnAll = document.createElement('button');
       btnAll.className = 'tab-btn active';
       btnAll.id = 'tab-bundle';
       btnAll.textContent = 'Bundle (Full)';
       btnAll.onclick = () => inspectBundle();
-      tabsBar.appendChild(btnAll);
+      tabById.set(btnAll.id, btnAll);
+      activeTabEl = btnAll;
 
-      (bundle.entry || []).forEach(e => {
-        const r = e.resource;
-        if (!r) return;
+      const tabNodes = [btnAll];
+      for (const e of bundle.entry) {
+        const r = e?.resource;
+        if (!r) continue;
         const btn = document.createElement('button');
         btn.className = 'tab-btn';
         btn.id = `tab-${r.id}`;
-
-        let label = r.resourceType;
-        if (r.resourceType === 'Observation') {
-          label = r.code?.text ? `Obs: ${r.code.text.substring(0, 14)}...` : 'Observation';
-        }
-        btn.textContent = label;
+        btn.textContent = (r.resourceType === 'Observation' && r.code?.text)
+          ? `Obs: ${r.code.text.substring(0, 14)}...`
+          : r.resourceType;
         btn.onclick = () => inspectResourceObject(r);
-        tabsBar.appendChild(btn);
-      });
+        tabById.set(btn.id, btn);
+        tabNodes.push(btn);
+      }
+      appendChildrenBatched(tabsBar, tabNodes);
+    }
+
+    function showInInspector(obj, typeLabel, idLabel, tabKey) {
+      currentSelectedResource = obj;
+      document.getElementById('inspected-resource-type').textContent = typeLabel;
+      document.getElementById('inspected-resource-id').textContent = idLabel;
+      document.getElementById('json-display').innerHTML = syntaxHighlightJson(obj);
+      setActiveTab(tabKey);
     }
 
     function inspectBundle() {
-      currentSelectedResource = ACTIVE_BUNDLE;
-      document.getElementById('inspected-resource-type').textContent = 'Bundle';
-      document.getElementById('inspected-resource-id').textContent = ACTIVE_BUNDLE.id || 'Transaction';
-      document.getElementById('json-display').innerHTML = syntaxHighlightJson(ACTIVE_BUNDLE);
-      setActiveTab('bundle');
+      if (ACTIVE_BUNDLE === currentSelectedResource) return;
+      showInInspector(ACTIVE_BUNDLE, 'Bundle', ACTIVE_BUNDLE.id || 'Transaction', 'bundle');
       clearActiveCards();
     }
 
     function inspectResource(type) {
-      if (!ACTIVE_BUNDLE?.entry) return;
-      const entry = ACTIVE_BUNDLE.entry.find(e => e.resource?.resourceType === type);
-      if (entry) inspectResourceObject(entry.resource);
+      const resource = activeResourceByType.get(type)
+        || ACTIVE_BUNDLE?.entry?.find(e => e.resource?.resourceType === type)?.resource;
+      if (resource) inspectResourceObject(resource);
     }
 
     function inspectResourceObject(resource) {
-      currentSelectedResource = resource;
-      document.getElementById('inspected-resource-type').textContent = resource.resourceType;
-      document.getElementById('inspected-resource-id').textContent = resource.id || 'id: N/A';
-      document.getElementById('json-display').innerHTML = syntaxHighlightJson(resource);
-      setActiveTab(resource.id);
+      if (resource === currentSelectedResource) return;
+      showInInspector(resource, resource.resourceType, resource.id || 'id: N/A', resource.id);
       highlightCard(resource);
     }
 
     function setActiveTab(idOrLabel) {
-      const targetId = `tab-${idOrLabel}`;
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.id === targetId);
-      });
+      const nextTab = tabById.get(`tab-${idOrLabel}`) || null;
+      if (activeTabEl === nextTab) return;
+      if (activeTabEl) activeTabEl.classList.remove('active');
+      if (nextTab) nextTab.classList.add('active');
+      activeTabEl = nextTab;
     }
 
     function highlightCard(resource) {
       clearActiveCards();
-      if (!resource) return;
-      const cardIds = CARD_BY_RESOURCE_TYPE[resource.resourceType];
-      if (cardIds) {
-        cardIds.forEach(id => document.getElementById(id)?.classList.add('active-resource'));
-      } else if (resource.resourceType === 'Observation' && resource.id) {
-        document.getElementById(`obs-card-${resource.id}`)?.classList.add('active-resource');
+      const cardId = CARD_BY_RESOURCE_TYPE[resource.resourceType]
+        || (resource.resourceType === 'Observation' && resource.id ? `obs-card-${resource.id}` : null);
+      if (!cardId) return;
+      const el = document.getElementById(cardId);
+      if (el) {
+        el.classList.add('active-resource');
+        activeCardEl = el;
       }
     }
 
     function clearActiveCards() {
-      document.querySelectorAll('.active-resource').forEach(el => el.classList.remove('active-resource'));
+      if (activeCardEl) {
+        activeCardEl.classList.remove('active-resource');
+        activeCardEl = null;
+      }
     }
 
     function setViewMode(mode) {
       const main = document.getElementById('main-container');
-      document.getElementById('btn-view-split').classList.toggle('active', mode === 'split');
-      document.getElementById('btn-view-clinical').classList.toggle('active', mode === 'clinical');
-      document.getElementById('btn-view-json').classList.toggle('active', mode === 'json');
-
-      if (mode === 'clinical') {
-        main.className = 'view-clinical-only';
-      } else if (mode === 'json') {
-        main.className = 'view-json-only';
-        if (!currentSelectedResource) {
-          inspectBundle();
-        }
-      } else {
-        main.className = '';
+      for (const m of VIEW_MODES) {
+        document.getElementById(`btn-view-${m}`).classList.toggle('active', mode === m);
+      }
+      main.className = VIEW_CLASS_BY_MODE[mode] || '';
+      if (mode === 'json' && !currentSelectedResource) {
+        inspectBundle();
       }
     }
 
@@ -1937,9 +2076,27 @@
       if (file) processUploadedFile(file);
     }
 
+    function handleUploadedPayload(payloadText, fileName, isJson) {
+      try {
+        if (isJson) {
+          const parsed = JSON.parse(payloadText);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.resourceType) {
+            throw new Error('JSON must be a FHIR Bundle or Resource object.');
+          }
+          renderDashboard(parsed);
+          showToast(`Loaded FHIR JSON bundle: ${fileName}`);
+          return;
+        }
+        renderDashboard(parseTextToFhirBundle(payloadText));
+        showToast(`Extracted and converted report: ${fileName}`);
+      } catch (err) {
+        const prefix = isJson ? 'Error parsing uploaded JSON file: ' : 'Error converting report to FHIR: ';
+        showToast(prefix + err.message, 6000);
+      }
+    }
+
     function processUploadedFile(file) {
       const fileName = (file.name || '').toLowerCase();
-
       if (fileName.endsWith('.pdf')) {
         showToast('Direct PDF binary parsing requires the Python CLI (scripts/visualize.py). Upload FHIR JSON or plain text.', 6000);
         return;
@@ -1948,25 +2105,7 @@
       showToast(`Processing file: ${file.name}...`);
       const isJson = fileName.endsWith('.json');
       const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          if (isJson) {
-            const parsed = JSON.parse(event.target.result);
-            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.resourceType) {
-              throw new Error('JSON must be a FHIR Bundle or Resource object.');
-            }
-            renderDashboard(parsed);
-            showToast(`Loaded FHIR JSON bundle: ${file.name}`);
-          } else {
-            const bundle = parseTextToFhirBundle(event.target.result);
-            renderDashboard(bundle);
-            showToast(`Extracted and converted report: ${file.name}`);
-          }
-        } catch (err) {
-          const prefix = isJson ? 'Error parsing uploaded JSON file: ' : 'Error converting report to FHIR: ';
-          showToast(prefix + err.message, 6000);
-        }
-      };
+      reader.onload = (event) => handleUploadedPayload(event.target.result, file.name, isJson);
       reader.readAsText(file);
     }
 

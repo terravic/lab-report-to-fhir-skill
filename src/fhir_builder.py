@@ -10,6 +10,8 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.fhir_validator import is_valid_fhir_instant
+
 LOINC_SYSTEM = "http://loinc.org"
 SNOMED_SYSTEM = "http://snomed.info/sct"
 UCUM_SYSTEM = "http://unitsofmeasure.org"
@@ -25,9 +27,6 @@ US_NPI_SYSTEM = "http://hl7.org/fhir/sid/us-npi"
 CLIA_OID = "urn:oid:2.16.840.1.113883.4.7"
 CAP_OID = "urn:oid:2.16.840.1.113883.4.3.38"
 
-_FHIR_INSTANT_RE = re.compile(
-    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
-)
 _ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _LOINC_CODE_RE = re.compile(r'^\d+-\d$')
 _NUM_PAT = r'(\d+(?:,\d{3})*(?:\.\d+)?)(?!\.\d)'
@@ -35,6 +34,16 @@ _NUM_RE = re.compile(_NUM_PAT)
 _RANGE_RE = re.compile(rf'{_NUM_PAT}\s*-\s*{_NUM_PAT}')
 _LESS_RE = re.compile(rf'<[=\s]*{_NUM_PAT}')
 _GREATER_RE = re.compile(rf'>[=\s]*{_NUM_PAT}')
+
+_INTERP_DISPLAY_MAP: Dict[str, str] = {
+    "A": "Abnormal",
+    "AA": "Critical abnormal",
+    "H": "High",
+    "HH": "Critical high",
+    "L": "Low",
+    "LL": "Critical low",
+    "N": "Normal",
+}
 
 _PANEL_LOINC_RULES: Tuple[Tuple[Tuple[str, ...], str, str], ...] = (
     (("liquid biopsy", "ctdna", "colorectal", "sept9"), "94078-3", "Circulating tumor DNA methylation and somatic mutation analysis panel"),
@@ -74,25 +83,28 @@ def _uuid_ref(resource_uuid: str) -> Dict[str, str]:
     return {"reference": f"urn:uuid:{resource_uuid}"}
 
 
-def _to_fhir_instant(raw_date: Optional[str], fallback_iso: Optional[str] = None) -> str:
+def _codeable_concept(system: str, code: str, display: str, text: Optional[str] = None) -> Dict[str, Any]:
+    """Builds a single-coding FHIR CodeableConcept dict."""
+    concept: Dict[str, Any] = {"coding": [{"system": system, "code": code, "display": display}]}
+    if text is not None:
+        concept["text"] = text
+    return concept
+
+
+def _to_fhir_instant(raw_date: Optional[str], fallback_iso: str) -> str:
     """Converts a validated ISO date or instant string into a valid HL7 FHIR R4 instant."""
-    fallback = fallback_iso or get_current_iso_timestamp()
     if not raw_date or not isinstance(raw_date, str):
-        return fallback
+        return fallback_iso
     s = raw_date.strip()
-    if _FHIR_INSTANT_RE.fullmatch(s):
-        try:
-            date.fromisoformat(s[:10])
-            return s
-        except ValueError:
-            return fallback
+    if is_valid_fhir_instant(s):
+        return s
     if _ISO_DATE_RE.fullmatch(s):
         try:
             date.fromisoformat(s)
             return f"{s}T00:00:00Z"
         except ValueError:
-            return fallback
-    return fallback
+            return fallback_iso
+    return fallback_iso
 
 
 def _parse_finite_float(raw_num: str) -> Optional[float]:
@@ -173,22 +185,44 @@ def _parse_volume_quantity(raw_volume: Any) -> Optional[Dict[str, Any]]:
     }
 
 
+def _match_coding_rule(
+    text: str,
+    rules: Tuple[Tuple[Tuple[str, ...], str, str], ...],
+    system: str,
+    default_code: str,
+    default_display: str,
+) -> Dict[str, str]:
+    text_lower = text.lower() if text else ""
+    for keywords, code, display in rules:
+        if any(k in text_lower for k in keywords):
+            return {"code": code, "display": display, "system": system}
+    return {"code": default_code, "display": default_display, "system": system}
+
+
 def map_panel_loinc(report_title: str) -> Dict[str, str]:
     """Maps a report title to standard LOINC coding."""
-    title_lower = report_title.lower() if report_title else ""
-    for keywords, code, display in _PANEL_LOINC_RULES:
-        if any(k in title_lower for k in keywords):
-            return {"code": code, "display": display, "system": LOINC_SYSTEM}
-    return {"code": "11502-2", "display": "Laboratory report", "system": LOINC_SYSTEM}
+    return _match_coding_rule(report_title, _PANEL_LOINC_RULES, LOINC_SYSTEM, "11502-2", "Laboratory report")
 
 
 def map_specimen_snomed(specimen_type: str) -> Dict[str, str]:
     """Maps specimen type text to standard SNOMED CT coding."""
-    type_lower = specimen_type.lower() if specimen_type else ""
-    for keywords, code, display in _SPECIMEN_SNOMED_RULES:
-        if any(k in type_lower for k in keywords):
-            return {"code": code, "display": display, "system": SNOMED_SYSTEM}
-    return {"code": "123038009", "display": "Specimen", "system": SNOMED_SYSTEM}
+    return _match_coding_rule(specimen_type, _SPECIMEN_SNOMED_RULES, SNOMED_SYSTEM, "123038009", "Specimen")
+
+
+def _build_observation_value(val: Any, val_type: str, unit_str: str) -> Tuple[str, Any]:
+    """Returns the FHIR value[x] field name and payload, guarding against bool and non-finite floats."""
+    if (
+        val_type == "quantity"
+        and isinstance(val, (int, float))
+        and not isinstance(val, bool)
+        and math.isfinite(val)
+    ):
+        value_quantity: Dict[str, Any] = {"value": float(val)}
+        if unit_str:
+            value_quantity.update({"unit": unit_str, "system": UCUM_SYSTEM, "code": unit_str})
+        return "valueQuantity", value_quantity
+    val_str = str(val).strip() if val is not None else ""
+    return "valueString", val_str or "N/A"
 
 
 class FHIRBundleBuilder:
@@ -197,7 +231,7 @@ class FHIRBundleBuilder:
     Specimen, Observation(s), and DiagnosticReport resources.
     """
 
-    SUPPORTED_BUNDLE_TYPES = {"transaction", "collection", "batch"}
+    SUPPORTED_BUNDLE_TYPES = ("transaction", "collection", "batch")
 
     def __init__(self, parsed_data: Dict[str, Any], bundle_type: str = "transaction"):
         if bundle_type not in self.SUPPORTED_BUNDLE_TYPES:
@@ -247,15 +281,7 @@ class FHIRBundleBuilder:
             "identifier": [
                 {
                     "use": "usual",
-                    "type": {
-                        "coding": [
-                            {
-                                "system": MRN_TYPE_SYSTEM,
-                                "code": "MR",
-                                "display": "Medical Record Number",
-                            }
-                        ]
-                    },
+                    "type": _codeable_concept(MRN_TYPE_SYSTEM, "MR", "Medical Record Number"),
                     "system": MRN_SID_SYSTEM,
                     "value": patient_info.get("patient_id") or f"MRN-{self.patient_uuid[:8]}",
                 }
@@ -372,41 +398,16 @@ class FHIRBundleBuilder:
             "id": obs_uuid,
             "text": _narrative(f"<p><b>{html.escape(str(test_name))}:</b> {html.escape(str(val))}</p>"),
             "status": "final",
-            "category": [
-                {
-                    "coding": [
-                        {
-                            "system": OBS_CATEGORY_SYSTEM,
-                            "code": "laboratory",
-                            "display": "Laboratory",
-                        }
-                    ]
-                }
-            ],
-            "code": {
-                "coding": [{"system": code_system, "code": code, "display": display}],
-                "text": test_name,
-            },
+            "category": [_codeable_concept(OBS_CATEGORY_SYSTEM, "laboratory", "Laboratory")],
+            "code": _codeable_concept(code_system, code, display, text=test_name),
             "subject": _uuid_ref(self.patient_uuid),
             "effectiveDateTime": effective_date,
             "performer": [_uuid_ref(self.org_uuid)],
             "specimen": _uuid_ref(self.specimen_uuid),
         }
 
-        # Guard against bool (subclass of int) and non-finite floats
-        if (
-            val_type == "quantity"
-            and isinstance(val, (int, float))
-            and not isinstance(val, bool)
-            and math.isfinite(val)
-        ):
-            value_quantity: Dict[str, Any] = {"value": float(val)}
-            if unit_str:
-                value_quantity.update({"unit": unit_str, "system": UCUM_SYSTEM, "code": unit_str})
-            obs_resource["valueQuantity"] = value_quantity
-        else:
-            val_str = str(val).strip() if val is not None else ""
-            obs_resource["valueString"] = val_str or "N/A"
+        val_field, val_payload = _build_observation_value(val, val_type, unit_str)
+        obs_resource[val_field] = val_payload
 
         components = _build_observation_components(item.get("component"))
         if components:
@@ -418,18 +419,8 @@ class FHIRBundleBuilder:
 
         interp_code = item.get("interpretation")
         if interp_code:
-            interp_display = item.get("interpretation_display") or ("Abnormal" if interp_code == "A" else "Normal")
-            obs_resource["interpretation"] = [
-                {
-                    "coding": [
-                        {
-                            "system": INTERPRETATION_SYSTEM,
-                            "code": interp_code,
-                            "display": interp_display,
-                        }
-                    ]
-                }
-            ]
+            interp_display = item.get("interpretation_display") or _INTERP_DISPLAY_MAP.get(interp_code, "Normal")
+            obs_resource["interpretation"] = [_codeable_concept(INTERPRETATION_SYSTEM, interp_code, interp_display)]
 
         return obs_resource
 
@@ -440,6 +431,31 @@ class FHIRBundleBuilder:
             self._build_single_observation(item, effective_date)
             for item in self.data.get("observations", [])
         ]
+
+    def _build_conclusion(self, summary_result: Dict[str, Any], facility_info: Dict[str, Any]) -> Tuple[str, str]:
+        """Returns `(short_conclusion, full_conclusion)` combining summary and narrative sections."""
+        short_conclusion = (
+            summary_result.get("conclusion")
+            or summary_result.get("result_text")
+            or "Diagnostic report complete."
+        )
+        parts = [short_conclusion]
+        if self.data.get("clinical_interpretation"):
+            parts.append(f"Clinical Interpretation: {self.data['clinical_interpretation']}")
+        if self.data.get("clinical_recommendations"):
+            recs_text = "\n".join(f"- {r}" for r in self.data["clinical_recommendations"])
+            parts.append(f"Recommended Next Steps:\n{recs_text}")
+        if self.data.get("methodology"):
+            parts.append(f"Methodology: {self.data['methodology']}")
+        if self.data.get("limitations"):
+            parts.append(f"Limitations: {self.data['limitations']}")
+        if facility_info.get("lab_director"):
+            parts.append(
+                f"Laboratory Director Authorization: {facility_info['lab_director']} | "
+                f"{facility_info.get('electronic_signature', 'Electronically Signed')} | "
+                f"CLIA ID: {facility_info.get('clia_id', 'N/A')}"
+            )
+        return short_conclusion, "\n\n".join(parts)
 
     def build_diagnostic_report(
         self,
@@ -454,30 +470,7 @@ class FHIRBundleBuilder:
         facility_info = self.data.get("facility", {})
         effective_date = self._effective_date()
         issued_date = _to_fhir_instant(spec_info.get("report_date"), fallback_iso=self._now_iso)
-
-        summary_result = self.data.get("summary_result", {})
-        conclusion_text = summary_result.get("conclusion") or summary_result.get("result_text") or "Diagnostic report complete."
-
-        narrative_notes = []
-        if self.data.get("clinical_interpretation"):
-            narrative_notes.append(f"Clinical Interpretation: {self.data['clinical_interpretation']}")
-        if self.data.get("clinical_recommendations"):
-            recs_text = "\n".join(f"- {r}" for r in self.data["clinical_recommendations"])
-            narrative_notes.append(f"Recommended Next Steps:\n{recs_text}")
-        if self.data.get("methodology"):
-            narrative_notes.append(f"Methodology: {self.data['methodology']}")
-        if self.data.get("limitations"):
-            narrative_notes.append(f"Limitations: {self.data['limitations']}")
-        if facility_info.get("lab_director"):
-            narrative_notes.append(
-                f"Laboratory Director Authorization: {facility_info['lab_director']} | "
-                f"{facility_info.get('electronic_signature', 'Electronically Signed')} | "
-                f"CLIA ID: {facility_info.get('clia_id', 'N/A')}"
-            )
-
-        full_conclusion = conclusion_text
-        if narrative_notes:
-            full_conclusion += "\n\n" + "\n\n".join(narrative_notes)
+        conclusion_text, full_conclusion = self._build_conclusion(self.data.get("summary_result", {}), facility_info)
 
         performers = []
         if practitioner_resource:
@@ -498,17 +491,7 @@ class FHIRBundleBuilder:
                 }
             ],
             "status": "final",
-            "category": [
-                {
-                    "coding": [
-                        {
-                            "system": DIAG_CATEGORY_SYSTEM,
-                            "code": "LAB",
-                            "display": "Laboratory",
-                        }
-                    ]
-                }
-            ],
+            "category": [_codeable_concept(DIAG_CATEGORY_SYSTEM, "LAB", "Laboratory")],
             "code": {"coding": [panel_coding], "text": report_title},
             "subject": _uuid_ref(self.patient_uuid),
             "effectiveDateTime": effective_date,
