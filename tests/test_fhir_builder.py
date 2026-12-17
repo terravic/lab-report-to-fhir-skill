@@ -226,3 +226,26 @@ def test_map_panel_loinc_specificity():
     assert map_panel_loinc("Colorectal Early Detection Screening")["code"] == "94078-3"
     assert map_panel_loinc("Hereditary Early Detection NGS Panel")["code"] == "79207-7"
     assert map_panel_loinc("Multi-Cancer Early Detection Screening Report")["code"] == "94076-7"
+
+
+def test_interpretation_display_never_downgrades_abnormal_codes_to_normal(sample_parsed_data):
+    data = dict(sample_parsed_data)
+    data["observations"] = [
+        {"code": "77983-5", "test_name": "SEPT9", "value": "Positive", "value_type": "string", "interpretation": "POS"},
+        {"code": "94076-7", "test_name": "ctDNA", "value": "Detected", "value_type": "string", "interpretation": "DET"},
+        {"code": "69548-6", "test_name": "BRCA1", "value": "Pathogenic", "value_type": "string", "interpretation": "AA"},
+        {"code": "LOCAL", "test_name": "NegTest", "value": "Negative", "value_type": "string", "interpretation": "NEG"},
+        {"code": "LOCAL", "test_name": "CustomFlag", "value": "Indeterminate", "value_type": "string", "interpretation": "IND"},
+    ]
+    bundle = convert_parsed_data_to_fhir(data)
+    obs_by_name = {
+        e["resource"]["code"]["text"]: e["resource"]["interpretation"][0]["coding"][0]["display"]
+        for e in bundle["entry"]
+        if e["resource"]["resourceType"] == "Observation"
+    }
+    assert obs_by_name["SEPT9"] == "Positive"
+    assert obs_by_name["ctDNA"] == "Detected"
+    assert obs_by_name["BRCA1"] == "Critical abnormal"
+    assert obs_by_name["NegTest"] == "Negative"
+    assert obs_by_name["CustomFlag"] == "IND"
+    assert validate_fhir_bundle(bundle)["is_valid"] is True

@@ -493,6 +493,31 @@ function testMultiPatientScoping({ ctx, getEl }) {
   assert.strictEqual(getEl('biomarkers-list').children.length, 6);
 }
 
+function testAbnormalInterpLabelsAndMalformedEntries({ ctx, getEl }) {
+  ctx.renderDashboard({
+    resourceType: 'Bundle',
+    type: 'collection',
+    entry: [
+      { fullUrl: 'urn:uuid:p3', resource: { resourceType: 'Patient', id: 'p3', name: [{ text: 'Flag Pat' }] } },
+      { fullUrl: 'urn:uuid:o-pos', resource: { resourceType: 'Observation', id: 'o-pos', status: 'final', code: { text: 'SEPT9' }, valueString: 'Positive', interpretation: [{ coding: [{ code: 'POS' }] }] } },
+      { fullUrl: 'urn:uuid:o-aa', resource: { resourceType: 'Observation', id: 'o-aa', status: 'final', code: { text: 'BRCA1' }, valueString: 'Pathogenic', interpretation: [{ coding: [{ code: 'AA', display: 'Critical abnormal' }] }] } },
+      { fullUrl: 'urn:uuid:o-det', resource: { resourceType: 'Observation', id: 'o-det', status: 'final', code: { text: 'ctDNA' }, valueString: 'Detected', interpretation: [{ coding: [{ code: 'DET' }] }] } },
+      { fullUrl: 'urn:uuid:dr3', resource: { resourceType: 'DiagnosticReport', id: 'dr3', status: 'final', code: { text: 'Panel' }, subject: { reference: 'urn:uuid:p3' }, result: [{ reference: 'urn:uuid:o-pos' }, { reference: 'urn:uuid:o-aa' }, { reference: 'urn:uuid:o-det' }] } },
+    ],
+  });
+  const badges = Object.fromEntries(
+    getEl('biomarkers-list').children.map(r => [r.id, (r.innerHTML.match(/flag-badge[^>]*>([^<]+)</) || [])[1]])
+  );
+  assert.strictEqual(badges['obs-card-o-pos'], 'Positive');
+  assert.strictEqual(badges['obs-card-o-aa'], 'Critical abnormal');
+  assert.strictEqual(badges['obs-card-o-det'], 'Detected');
+
+  // Malformed null/primitive entries must not throw TypeError in inspectResource / buildResourceTabs / syntaxHighlightJson
+  ctx.renderDashboard({ resourceType: 'Bundle', type: 'collection', entry: [null, { resource: 'primitive-not-object' }] });
+  assert.strictEqual(getEl('resource-tabs-bar').children.length, 1);
+  assert.ok(ctx.syntaxHighlightJson('primitive').includes('primitive'));
+}
+
 const mainEnv = testStorageFallbackAndInitialRender();
 testInteractiveThemeSelector();
 testLowFlagFilter(mainEnv);
@@ -500,6 +525,7 @@ testNegativeBrcaClinicalSafety(mainEnv);
 testXssAndGaugeSafety(mainEnv);
 testUploadRejectionAndPlainTextParser(mainEnv);
 testMultiPatientScoping(mainEnv);
+testAbnormalInterpLabelsAndMalformedEntries(mainEnv);
 console.log('ALL_JS_CHECKS_PASSED');
 """
     head_script_file = tmp_path / "head_init.js"

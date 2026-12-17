@@ -1117,7 +1117,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let renderedBiomarkerIndex = [];
     const highlightedJsonCache = new WeakMap();
 
-    const INTERP_DISPLAY_MAP = { A: 'Abnormal', H: 'High', HH: 'High', L: 'Low', LL: 'Low' };
+    const INTERP_DISPLAY_MAP = {
+      A: 'Abnormal',
+      AA: 'Critical abnormal',
+      H: 'High',
+      HH: 'Critical high',
+      L: 'Low',
+      LL: 'Critical low',
+      N: 'Normal',
+      NEG: 'Negative',
+      POS: 'Positive',
+      DET: 'Detected',
+    };
     const ABNORMAL_HIGH_CODES = new Set(['A', 'H', 'POS', 'DET', 'AA', 'HH']);
     const LOW_CODES = new Set(['L', 'LL']);
     const CATEGORY_FILTERS = ['all', 'flagged', 'quantitative', 'genomic'];
@@ -1252,8 +1263,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function syntaxHighlightJson(jsonObj) {
       if (!jsonObj) return '';
-      const cached = highlightedJsonCache.get(jsonObj);
-      if (cached !== undefined) return cached;
+      const canCache = typeof jsonObj === 'object';
+      if (canCache) {
+        const cached = highlightedJsonCache.get(jsonObj);
+        if (cached !== undefined) return cached;
+      }
       const escaped = JSON.stringify(jsonObj, null, 2).replace(/[&<>]/g, c => HTML_ESCAPE_MAP[c]);
       const highlighted = escaped.replace(
         /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
@@ -1270,7 +1284,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           return '<span class="' + cls + '">' + match + '</span>';
         }
       );
-      highlightedJsonCache.set(jsonObj, highlighted);
+      if (canCache) highlightedJsonCache.set(jsonObj, highlighted);
       return highlighted;
     }
 
@@ -1808,7 +1822,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       }
 
       const interpUpper = getObsInterpCode(obs, 'N');
-      const interpText = obs.interpretation?.[0]?.text || INTERP_DISPLAY_MAP[interpUpper] || 'Normal';
+      const interpText = obs.interpretation?.[0]?.text
+        || obs.interpretation?.[0]?.coding?.[0]?.display
+        || INTERP_DISPLAY_MAP[interpUpper]
+        || (interpUpper && interpUpper !== 'N' ? interpUpper : 'Normal');
       const interpTextLower = interpText.toLowerCase();
       const isFlagAbnormal = ABNORMAL_HIGH_CODES.has(interpUpper) || interpTextLower.includes('abnormal') || interpTextLower.includes('pathogenic');
       const isFlagLow = LOW_CODES.has(interpUpper);
@@ -1934,7 +1951,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       const tabNodes = [btnAll];
       for (const e of bundle.entry) {
         const r = e?.resource;
-        if (!r) continue;
+        if (!r || typeof r !== 'object') continue;
         const btn = document.createElement('button');
         btn.className = 'tab-btn';
         btn.id = `tab-${r.id}`;
@@ -1964,7 +1981,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function inspectResource(type) {
       const resource = activeResourceByType.get(type)
-        || ACTIVE_BUNDLE?.entry?.find(e => e.resource?.resourceType === type)?.resource;
+        || ACTIVE_BUNDLE?.entry?.find(e => e?.resource?.resourceType === type)?.resource;
       if (resource) inspectResourceObject(resource);
     }
 

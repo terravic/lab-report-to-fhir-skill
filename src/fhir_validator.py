@@ -121,14 +121,14 @@ class FHIRValidator:
 
     def _validate_entry_request(self, idx: int, bundle_type: Any, entry: Dict[str, Any]) -> None:
         """Enforces FHIR R4 bdl-3: request required for transaction/batch, forbidden for collection."""
-        if bundle_type in self._TRANSACTION_BATCH_TYPES:
+        if isinstance(bundle_type, str) and bundle_type in self._TRANSACTION_BATCH_TYPES:
             req = entry.get("request")
             if not isinstance(req, dict):
                 self.errors.append(f"Entry [{idx}] in '{bundle_type}' Bundle is missing required 'request' object (FHIR bdl-3).")
                 return
             method = req.get("method")
             url = req.get("url")
-            if method not in self.ALLOWED_REQUEST_METHODS:
+            if not isinstance(method, str) or method not in self.ALLOWED_REQUEST_METHODS:
                 self.errors.append(f"Entry [{idx}] request has invalid HTTP method '{method}'.")
             if not isinstance(url, str) or not url.strip():
                 self.errors.append(f"Entry [{idx}] request is missing non-empty 'url'.")
@@ -235,7 +235,7 @@ class FHIRValidator:
     def _validate_status_and_coding(self, owner: str, resource: Dict[str, Any], allowed_statuses: AbstractSet[str]) -> None:
         """Checks required status value set and non-empty code.coding array."""
         status = resource.get("status")
-        if not status or status not in allowed_statuses:
+        if not isinstance(status, str) or status not in allowed_statuses:
             self.errors.append(f"{owner} has invalid status '{status}'.")
 
         code = resource.get("code")
@@ -291,7 +291,7 @@ class FHIRValidator:
     def _validate_patient(self, resource: Dict[str, Any]) -> None:
         patient_id = resource.get("id", "unknown")
         gender = resource.get("gender")
-        if gender is not None and gender not in self.ALLOWED_GENDERS:
+        if gender is not None and (not isinstance(gender, str) or gender not in self.ALLOWED_GENDERS):
             self.errors.append(f"Patient ({patient_id}) has invalid gender '{gender}'.")
 
         birth_date = resource.get("birthDate")

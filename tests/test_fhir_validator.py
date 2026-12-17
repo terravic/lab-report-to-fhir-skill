@@ -199,3 +199,19 @@ def test_validator_enforces_bdl3_duplicates_issued_and_empty_primitives():
     res_empty = validate_fhir_bundle(b_empty)
     assert res_empty["is_valid"] is False
     assert any("ele-1" in e for e in res_empty["errors"])
+
+
+def test_validator_handles_unhashable_json_enum_fields_without_crashing():
+    cases = [
+        lambda b: b.__setitem__("type", ["transaction"]),
+        lambda b: b["entry"][0]["request"].__setitem__("method", ["POST"]),
+        lambda b: b["entry"][-2]["resource"].__setitem__("status", ["final"]),
+        lambda b: b["entry"][-1]["resource"].__setitem__("status", {"value": "final"}),
+        lambda b: b["entry"][0]["resource"].__setitem__("gender", {"code": "male"}),
+    ]
+    for mutate in cases:
+        bundle = _make_valid_transaction_bundle()
+        mutate(bundle)
+        res = validate_fhir_bundle(bundle)
+        assert res["is_valid"] is False
+        assert len(res["errors"]) >= 1

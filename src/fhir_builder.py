@@ -43,6 +43,9 @@ _INTERP_DISPLAY_MAP: Dict[str, str] = {
     "L": "Low",
     "LL": "Critical low",
     "N": "Normal",
+    "NEG": "Negative",
+    "POS": "Positive",
+    "DET": "Detected",
 }
 
 _PANEL_LOINC_RULES: Tuple[Tuple[Tuple[str, ...], str, str], ...] = (
@@ -417,9 +420,13 @@ class FHIRBundleBuilder:
         if ref_range:
             obs_resource["referenceRange"] = ref_range
 
-        interp_code = item.get("interpretation")
+        interp_code = str(item.get("interpretation") or "").strip()
         if interp_code:
-            interp_display = item.get("interpretation_display") or _INTERP_DISPLAY_MAP.get(interp_code, "Normal")
+            interp_display = (
+                item.get("interpretation_display")
+                or _INTERP_DISPLAY_MAP.get(interp_code.upper())
+                or interp_code
+            )
             obs_resource["interpretation"] = [_codeable_concept(INTERPRETATION_SYSTEM, interp_code, interp_display)]
 
         return obs_resource
