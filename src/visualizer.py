@@ -8,11 +8,15 @@ actionable clinical recommendations, and synchronized bidirectional FHIR JSON in
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
+import tempfile
 import webbrowser
-from typing import Any, Dict
+from typing import Any, Dict, Optional
+
+from src.fhir_validator import reject_json_constant
 
 DEFAULT_VIEWER_PATH = "ui/fhir_viewer.html"
 
@@ -796,6 +800,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       border-color: var(--primary);
     }
 
+    .info-card:focus-visible,
+    .biomarker-row:focus-visible,
+    .result-banner:focus-visible,
+    .clinical-card:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
     .clinical-card-title {
       font-size: 10.5px;
       font-weight: 700;
@@ -934,7 +946,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
 
-  <div id="status-toast"></div>
+  <div id="status-toast" role="status" aria-live="polite"></div>
 
   <header>
     <div class="brand-section">
@@ -943,10 +955,10 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 
     <div class="controls-section">
-      <div class="view-toggle">
-        <button id="btn-view-split" class="active" onclick="setViewMode('split')">Split View</button>
-        <button id="btn-view-clinical" onclick="setViewMode('clinical')">Clinical</button>
-        <button id="btn-view-json" onclick="setViewMode('json')">FHIR JSON</button>
+      <div class="view-toggle" role="group" aria-label="Layout view">
+        <button type="button" id="btn-view-split" class="active" aria-pressed="true" onclick="setViewMode('split')">Split View</button>
+        <button type="button" id="btn-view-clinical" aria-pressed="false" onclick="setViewMode('clinical')">Clinical</button>
+        <button type="button" id="btn-view-json" aria-pressed="false" onclick="setViewMode('json')">FHIR JSON</button>
       </div>
 
       <div id="themeSelector" class="theme-selector" role="group" aria-label="Color theme">
@@ -969,9 +981,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         </button>
       </div>
       <input type="file" id="file-input" accept=".json,.txt,.csv" style="display: none;" onchange="handleFileSelect(event)">
-      <button onclick="document.getElementById('file-input').click()">Upload Report</button>
-      <button id="btn-download-json" onclick="downloadBundleJson()">Download JSON</button>
-      <button id="btn-copy-json" class="btn-primary" onclick="copyActiveJson()">Copy JSON</button>
+      <button type="button" onclick="document.getElementById('file-input').click()">Upload Report</button>
+      <button type="button" id="btn-download-json" onclick="downloadBundleJson()">Download JSON</button>
+      <button type="button" id="btn-copy-json" class="btn-primary" onclick="copyActiveJson()">Copy JSON</button>
     </div>
   </header>
 
@@ -981,7 +993,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
 
     <section id="clinical-dashboard">
-      <div id="diagnostic-banner" class="result-banner status-abnormal" onclick="inspectResource('DiagnosticReport')">
+      <div id="diagnostic-banner" class="result-banner status-abnormal" tabindex="0" onclick="inspectResource('DiagnosticReport')" onkeydown="handleCardKeydown(event, 'DiagnosticReport')">
         <div>
           <div class="result-title" id="banner-title">Diagnostic Test Result</div>
           <div class="result-subtitle" id="banner-subtitle">Clinical Diagnostic Panel</div>
@@ -990,7 +1002,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       </div>
 
       <div class="demographics-grid">
-        <div class="info-card" id="card-patient" onclick="inspectResource('Patient')">
+        <div class="info-card" id="card-patient" tabindex="0" onclick="inspectResource('Patient')" onkeydown="handleCardKeydown(event, 'Patient')">
           <div class="info-card-header">
             <span>Patient Demographics</span>
             <span class="fhir-pill">Patient</span>
@@ -999,7 +1011,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="info-card-sub" id="patient-details">DOB: N/A | MRN: N/A</div>
         </div>
 
-        <div class="info-card" id="card-specimen" onclick="inspectResource('Specimen')">
+        <div class="info-card" id="card-specimen" tabindex="0" onclick="inspectResource('Specimen')" onkeydown="handleCardKeydown(event, 'Specimen')">
           <div class="info-card-header">
             <span>Specimen Tracking & Custody</span>
             <span class="fhir-pill">Specimen</span>
@@ -1032,7 +1044,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           </div>
         </div>
 
-        <div class="info-card" id="card-provider" onclick="inspectResource('Practitioner')">
+        <div class="info-card" id="card-provider" tabindex="0" onclick="inspectResource('Practitioner')" onkeydown="handleCardKeydown(event, 'Practitioner')">
           <div class="info-card-header">
             <span>Ordering Clinician</span>
             <span class="fhir-pill">Practitioner</span>
@@ -1041,7 +1053,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
           <div class="info-card-sub" id="provider-details">NPI: N/A</div>
         </div>
 
-        <div class="info-card" id="card-organization" onclick="inspectResource('Organization')">
+        <div class="info-card" id="card-organization" tabindex="0" onclick="inspectResource('Organization')" onkeydown="handleCardKeydown(event, 'Organization')">
           <div class="info-card-header">
             <span>Testing Facility & Governance</span>
             <span class="fhir-pill">Organization</span>
@@ -1059,13 +1071,13 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       <div class="filter-bar">
         <div class="search-row">
-          <input type="text" class="search-input" id="biomarker-search" placeholder="Filter biomarkers, analytes, LOINC codes, or variants..." oninput="filterBiomarkers()">
+          <input type="text" class="search-input" id="biomarker-search" aria-label="Filter biomarkers, analytes, LOINC codes, or variants" placeholder="Filter biomarkers, analytes, LOINC codes, or variants..." oninput="filterBiomarkers()">
         </div>
-        <div class="filter-pills">
-          <button class="filter-pill-btn active" id="pill-all" onclick="setCategoryFilter('all')">All Observations</button>
-          <button class="filter-pill-btn" id="pill-flagged" onclick="setCategoryFilter('flagged')">Flagged / Abnormal</button>
-          <button class="filter-pill-btn" id="pill-quantitative" onclick="setCategoryFilter('quantitative')">Quantitative Gauges</button>
-          <button class="filter-pill-btn" id="pill-genomic" onclick="setCategoryFilter('genomic')">Genomic Variants</button>
+        <div class="filter-pills" role="group" aria-label="Filter observations by category">
+          <button type="button" class="filter-pill-btn active" id="pill-all" aria-pressed="true" onclick="setCategoryFilter('all')">All Observations</button>
+          <button type="button" class="filter-pill-btn" id="pill-flagged" aria-pressed="false" onclick="setCategoryFilter('flagged')">Flagged / Abnormal</button>
+          <button type="button" class="filter-pill-btn" id="pill-quantitative" aria-pressed="false" onclick="setCategoryFilter('quantitative')">Quantitative Gauges</button>
+          <button type="button" class="filter-pill-btn" id="pill-genomic" aria-pressed="false" onclick="setCategoryFilter('genomic')">Genomic Variants</button>
         </div>
       </div>
 
@@ -1077,11 +1089,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <div class="recommendations-container" id="recommendations-list" onclick="inspectResource('DiagnosticReport')"></div>
 
       <div class="narrative-grid">
-        <div class="clinical-card" onclick="inspectResource('DiagnosticReport')">
+        <div class="clinical-card" tabindex="0" onclick="inspectResource('DiagnosticReport')" onkeydown="handleCardKeydown(event, 'DiagnosticReport')">
           <div class="clinical-card-title">Assay Methodology & Platform</div>
           <div id="methodology-text">Sequencing and biomarker quantification details.</div>
         </div>
-        <div class="clinical-card" onclick="inspectResource('DiagnosticReport')">
+        <div class="clinical-card" tabindex="0" onclick="inspectResource('DiagnosticReport')" onkeydown="handleCardKeydown(event, 'DiagnosticReport')">
           <div class="clinical-card-title">Intended Use & Clinical Limitations</div>
           <div id="limitations-text">Assay screening limitations and diagnostic caveats.</div>
         </div>
@@ -1110,9 +1122,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     let currentSelectedResource = null;
     let activeCategoryFilter = 'all';
     let toastTimerId = null;
+    let copyTimerId = null;
+    let downloadTimerId = null;
     let activeTabEl = null;
+    let bundleTabEl = null;
     let activeCardEl = null;
-    let tabById = new Map();
+    let tabByResource = new WeakMap();
     let activeResourceByType = new Map();
     let renderedBiomarkerIndex = [];
     const highlightedJsonCache = new WeakMap();
@@ -1419,6 +1434,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     // Client-side Heuristic Plain-Text Lab Parser to FHIR R4 Bundle
     function parseTextToFhirBundle(rawText) {
+      rawText = String(rawText == null ? '' : rawText).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
       const patientId = genUuid();
       const orgId = genUuid();
       const specimenId = genUuid();
@@ -1528,7 +1544,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function setCategoryFilter(category) {
       activeCategoryFilter = category;
       for (const cat of CATEGORY_FILTERS) {
-        document.getElementById(`pill-${cat}`).classList.toggle('active', category === cat);
+        const pill = document.getElementById(`pill-${cat}`);
+        if (!pill) continue;
+        const isActive = category === cat;
+        pill.classList.toggle('active', isActive);
+        pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       }
       filterBiomarkers();
     }
@@ -1602,8 +1622,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderDiagnosticBanner(diagReport, observations) {
-      const conclusion = (diagReport.conclusion || diagReport.code?.text || 'Diagnostic Report').trim();
-      const firstSentence = conclusion.split('.')[0] || conclusion;
+      const conclusion = String(diagReport.conclusion || diagReport.code?.text || 'Diagnostic Report').trim();
+      const firstSentence = conclusion.split(/\.(?:\s|$)|\n/)[0].trim() || conclusion;
       const hasAbnormalObs = observations.some(obs => {
         const code = getObsInterpCode(obs);
         return ABNORMAL_HIGH_CODES.has(code) || LOW_CODES.has(code);
@@ -1642,7 +1662,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function computeAgeSuffix(patDob, refRaw) {
-      if (!patDob) return '';
+      if (typeof patDob !== 'string' || !patDob) return '';
       const dobParts = patDob.split('-').map(p => parseInt(p, 10));
       if (!Number.isFinite(dobParts[0])) return '';
       const refDate = refRaw && !isNaN(Date.parse(refRaw)) ? new Date(refRaw) : new Date();
@@ -1657,10 +1677,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return age >= 0 ? ` (Age ${age})` : '';
     }
 
+    function formatHumanName(nameList, fallback) {
+      const first = Array.isArray(nameList) ? nameList[0] : null;
+      if (!first || typeof first !== 'object') return fallback;
+      if (typeof first.text === 'string' && first.text.trim()) return first.text.trim();
+      const parts = [];
+      if (Array.isArray(first.given)) {
+        for (const g of first.given) {
+          if (typeof g === 'string' && g.trim()) parts.push(g.trim());
+        }
+      }
+      if (typeof first.family === 'string' && first.family.trim()) parts.push(first.family.trim());
+      return parts.join(' ') || fallback;
+    }
+
     function renderDemographicsCards({ diagReport, patient, specimen, practitioner, organization }) {
-      const patName = patient.name?.[0]?.text || 'Unknown Patient';
+      const patName = formatHumanName(patient.name, 'Unknown Patient');
       const patDob = patient.birthDate || 'N/A';
-      const patGender = (patient.gender || 'Unknown').toUpperCase();
+      const patGender = String(patient.gender || 'Unknown').toUpperCase();
       const patMrn = patient.identifier?.[0]?.value || 'N/A';
       const ageStr = computeAgeSuffix(patient.birthDate, diagReport.issued || diagReport.effectiveDateTime || '');
 
@@ -1681,17 +1715,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('time-received').textContent = specRecDate;
       document.getElementById('time-reported').textContent = specRepDate;
 
-      const docName = practitioner.name?.[0]?.text || 'Ordering Clinician';
+      const docName = formatHumanName(practitioner.name, 'Ordering Clinician');
       const docNpi = practitioner.identifier?.[0]?.value || 'N/A';
       document.getElementById('provider-name').textContent = docName;
       document.getElementById('provider-details').textContent = `NPI: ${docNpi} | Clinical Diagnostics`;
 
       const orgName = organization.name || 'Testing Clinical Laboratory';
-      const orgIds = organization.identifier || [];
-      const cliaIdObj = orgIds.find(i => (i.system || '').includes('4.7')) || orgIds[0] || {};
-      const capObj = orgIds.find(i => (i.system || '').includes('4.3.38')) || {};
+      const orgIds = Array.isArray(organization.identifier)
+        ? organization.identifier.filter(i => i && typeof i === 'object')
+        : [];
+      const cliaIdObj = orgIds.find(i => String(i.system || '').includes('4.7')) || orgIds[0] || {};
+      const capObj = orgIds.find(i => String(i.system || '').includes('4.3.38')) || {};
       const cliaVal = cliaIdObj.value || 'N/A';
-      const capVal = capObj.value || 'Verified';
+      const capVal = capObj.value || 'N/A';
       const orgAddr = organization.address?.[0]?.text || '';
 
       document.getElementById('org-name').textContent = orgName;
@@ -1736,11 +1772,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function computeGaugeTrack(numVal, low, high, interpUpper) {
       const defaultGradient = 'linear-gradient(to right, #86efac 0%, #86efac 65%, #fca5a5 65%, #fca5a5 100%)';
       const clampPct = (val) => (Number.isFinite(val) ? val : 40);
-      if (interpUpper === 'H' || interpUpper === 'HH') {
+      if (interpUpper === 'H' || interpUpper === 'HH' || (high !== null && numVal > high)) {
         const pct = (high !== null && high > 0) ? Math.min(95, Math.max(72, 70 + ((numVal - high) / high) * 25)) : 85;
         return { pct: clampPct(pct), trackGradient: defaultGradient };
       }
-      if (LOW_CODES.has(interpUpper)) {
+      if (LOW_CODES.has(interpUpper) || (low !== null && numVal < low)) {
         const pct = (low !== null && low > 0) ? Math.max(5, Math.min(30, 30 - ((low - numVal) / low) * 20)) : 15;
         return {
           pct: clampPct(pct),
@@ -1817,6 +1853,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         numVal = obs.valueQuantity.value;
         displayVal = String(obs.valueQuantity.value);
         unit = obs.valueQuantity.unit || '';
+      } else if (typeof obs.valueInteger === 'number' && Number.isFinite(obs.valueInteger)) {
+        numVal = obs.valueInteger;
+        displayVal = String(obs.valueInteger);
+      } else if (typeof obs.valueBoolean === 'boolean') {
+        displayVal = obs.valueBoolean ? 'True' : 'False';
+      } else if (obs.valueCodeableConcept && typeof obs.valueCodeableConcept === 'object') {
+        displayVal = String(
+          obs.valueCodeableConcept.text
+          || obs.valueCodeableConcept.coding?.[0]?.display
+          || obs.valueCodeableConcept.coding?.[0]?.code
+          || 'N/A'
+        );
       } else if (obs.valueString) {
         displayVal = String(obs.valueString);
       }
@@ -1827,7 +1875,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         || INTERP_DISPLAY_MAP[interpUpper]
         || (interpUpper && interpUpper !== 'N' ? interpUpper : 'Normal');
       const interpTextLower = interpText.toLowerCase();
-      const isFlagAbnormal = ABNORMAL_HIGH_CODES.has(interpUpper) || interpTextLower.includes('abnormal') || interpTextLower.includes('pathogenic');
+      const hasNegatedInterpText = /\b(?:no|not|non[- ]?)\s*(?:abnormal|pathogenic)\b/i.test(interpTextLower);
+      const isFlagAbnormal = ABNORMAL_HIGH_CODES.has(interpUpper)
+        || (!hasNegatedInterpText && (interpTextLower.includes('abnormal') || interpTextLower.includes('pathogenic')));
       const isFlagLow = LOW_CODES.has(interpUpper);
       const isFlagged = isFlagAbnormal || isFlagLow;
       const isQuant = numVal !== null;
@@ -1836,12 +1886,19 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       const row = document.createElement('div');
       row.className = 'biomarker-row';
-      row.id = `obs-card-${obs.id}`;
+      row.id = obs.id ? `obs-card-${obs.id}` : `obs-card-idx-${idx}`;
+      row.setAttribute('tabindex', '0');
       row.setAttribute('data-search-text', searchText);
       row.setAttribute('data-is-flagged', isFlagged ? 'true' : 'false');
       row.setAttribute('data-is-quant', isQuant ? 'true' : 'false');
       row.setAttribute('data-is-genomic', isGenomic ? 'true' : 'false');
       row.onclick = () => inspectResourceObject(obs);
+      row.onkeydown = (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          inspectResourceObject(obs);
+        }
+      };
 
       const specializedHtml = buildSpecializedObservationHtml(obs, obsName, displayVal, numVal, unit, interpUpper);
       row.innerHTML = `
@@ -1902,13 +1959,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     function renderDashboard(bundle) {
       if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle)) return;
-      if (!bundle.entry && bundle.resourceType) {
+      if (!bundle.entry && bundle.resourceType && bundle.resourceType !== 'Bundle') {
         bundle = { resourceType: 'Bundle', type: 'collection', entry: [{ resource: bundle }] };
       }
       if (!Array.isArray(bundle.entry)) return;
       ACTIVE_BUNDLE = bundle;
       currentSelectedResource = null;
       activeTabEl = null;
+      bundleTabEl = null;
       activeCardEl = null;
 
       const ctx = extractReportContext(bundle);
@@ -1929,53 +1987,63 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       obsContainer.innerHTML = '';
       renderedBiomarkerIndex = ctx.observations.map((obs, idx) => buildBiomarkerRow(obs, idx));
       appendChildrenBatched(obsContainer, renderedBiomarkerIndex.map(item => item.el));
+      const searchInput = document.getElementById('biomarker-search');
+      if (searchInput) searchInput.value = '';
+      setCategoryFilter('all');
 
       renderClinicalNarrative(ctx.diagReport);
       buildResourceTabs(bundle);
-      inspectResource('DiagnosticReport');
+      if (activeResourceByType.has('DiagnosticReport')) {
+        inspectResource('DiagnosticReport');
+      } else {
+        inspectBundle();
+      }
     }
 
     function buildResourceTabs(bundle) {
       const tabsBar = document.getElementById('resource-tabs-bar');
       tabsBar.innerHTML = '';
-      tabById = new Map();
+      tabByResource = new WeakMap();
 
       const btnAll = document.createElement('button');
+      btnAll.type = 'button';
       btnAll.className = 'tab-btn active';
       btnAll.id = 'tab-bundle';
       btnAll.textContent = 'Bundle (Full)';
       btnAll.onclick = () => inspectBundle();
-      tabById.set(btnAll.id, btnAll);
+      bundleTabEl = btnAll;
       activeTabEl = btnAll;
 
       const tabNodes = [btnAll];
+      let tabIdx = 0;
       for (const e of bundle.entry) {
         const r = e?.resource;
         if (!r || typeof r !== 'object') continue;
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'tab-btn';
-        btn.id = `tab-${r.id}`;
+        btn.id = `tab-res-${tabIdx++}`;
         btn.textContent = (r.resourceType === 'Observation' && r.code?.text)
           ? `Obs: ${r.code.text.substring(0, 14)}...`
-          : r.resourceType;
+          : (r.resourceType || 'Resource');
         btn.onclick = () => inspectResourceObject(r);
-        tabById.set(btn.id, btn);
+        tabByResource.set(r, btn);
         tabNodes.push(btn);
       }
       appendChildrenBatched(tabsBar, tabNodes);
     }
 
-    function showInInspector(obj, typeLabel, idLabel, tabKey) {
+    function showInInspector(obj, typeLabel, idLabel, tabEl) {
       currentSelectedResource = obj;
       document.getElementById('inspected-resource-type').textContent = typeLabel;
       document.getElementById('inspected-resource-id').textContent = idLabel;
       document.getElementById('json-display').innerHTML = syntaxHighlightJson(obj);
-      setActiveTab(tabKey);
+      setActiveTabEl(tabEl);
     }
 
     function inspectBundle() {
       if (ACTIVE_BUNDLE === currentSelectedResource) return;
-      showInInspector(ACTIVE_BUNDLE, 'Bundle', ACTIVE_BUNDLE.id || 'Transaction', 'bundle');
+      showInInspector(ACTIVE_BUNDLE, 'Bundle', ACTIVE_BUNDLE.id || 'Transaction', bundleTabEl);
       clearActiveCards();
     }
 
@@ -1985,14 +2053,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (resource) inspectResourceObject(resource);
     }
 
+    function handleCardKeydown(event, resourceType) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        inspectResource(resourceType);
+      }
+    }
+
     function inspectResourceObject(resource) {
       if (resource === currentSelectedResource) return;
-      showInInspector(resource, resource.resourceType, resource.id || 'id: N/A', resource.id);
+      showInInspector(resource, resource.resourceType || 'Resource', resource.id || 'id: N/A', tabByResource.get(resource) || null);
       highlightCard(resource);
     }
 
-    function setActiveTab(idOrLabel) {
-      const nextTab = tabById.get(`tab-${idOrLabel}`) || null;
+    function setActiveTabEl(nextTab) {
       if (activeTabEl === nextTab) return;
       if (activeTabEl) activeTabEl.classList.remove('active');
       if (nextTab) nextTab.classList.add('active');
@@ -2021,7 +2095,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function setViewMode(mode) {
       const main = document.getElementById('main-container');
       for (const m of VIEW_MODES) {
-        document.getElementById(`btn-view-${m}`).classList.toggle('active', mode === m);
+        const btn = document.getElementById(`btn-view-${m}`);
+        if (!btn) continue;
+        const isActive = mode === m;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
       }
       main.className = VIEW_CLASS_BY_MODE[mode] || '';
       if (mode === 'json' && !currentSelectedResource) {
@@ -2052,15 +2130,16 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!targetObj) return;
       const str = JSON.stringify(targetObj, null, 2);
       const copyBtn = document.getElementById('btn-copy-json');
-      const originalText = copyBtn ? copyBtn.textContent : 'Copy JSON';
 
       function showSuccess() {
         if (copyBtn) {
+          if (copyTimerId && typeof clearTimeout === 'function') clearTimeout(copyTimerId);
           copyBtn.textContent = 'Copied!';
           copyBtn.style.backgroundColor = '#16a34a';
-          setTimeout(() => {
-            copyBtn.textContent = originalText;
+          copyTimerId = setTimeout(() => {
+            copyBtn.textContent = 'Copy JSON';
             copyBtn.style.backgroundColor = '';
+            copyTimerId = null;
           }, 2000);
         }
       }
@@ -2079,7 +2158,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       if (!targetObj) return;
       const jsonStr = JSON.stringify(targetObj, null, 2);
       const dlBtn = document.getElementById('btn-download-json');
-      const originalText = dlBtn ? dlBtn.textContent : 'Download JSON';
+      const safeStem = (targetObj.id ? String(targetObj.id).replace(/[^A-Za-z0-9._-]/g, '_') : '') || 'fhir_bundle';
+      const filename = `${safeStem}.json`;
 
       try {
         const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
@@ -2087,27 +2167,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         const a = document.createElement('a');
         a.style.display = 'none';
         a.href = url;
-        
-        const filename = (targetObj.id ? `${targetObj.id}` : 'fhir_bundle') + '.json';
         a.download = filename;
         document.body.appendChild(a);
         a.click();
-        
+
         setTimeout(() => {
           document.body.removeChild(a);
           window.URL.revokeObjectURL(url);
         }, 150);
 
         if (dlBtn) {
+          if (downloadTimerId && typeof clearTimeout === 'function') clearTimeout(downloadTimerId);
           dlBtn.textContent = 'Downloaded!';
-          setTimeout(() => { dlBtn.textContent = originalText; }, 2000);
+          downloadTimerId = setTimeout(() => {
+            dlBtn.textContent = 'Download JSON';
+            downloadTimerId = null;
+          }, 2000);
         }
       } catch (e) {
         console.error('Blob download failed, fallback to data URI', e);
         const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonStr);
         const a = document.createElement('a');
         a.href = dataStr;
-        a.download = 'fhir_bundle.json';
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2118,20 +2200,29 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     function handleFileSelect(e) {
       const file = e.target.files?.[0];
       if (file) processUploadedFile(file);
+      if (e.target) e.target.value = '';
     }
 
     function handleUploadedPayload(payloadText, fileName, isJson) {
       try {
+        const cleanText = String(payloadText == null ? '' : payloadText).replace(/^\uFEFF/, '');
         if (isJson) {
-          const parsed = JSON.parse(payloadText);
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.resourceType) {
+          const parsed = JSON.parse(cleanText);
+          if (
+            !parsed
+            || typeof parsed !== 'object'
+            || Array.isArray(parsed)
+            || typeof parsed.resourceType !== 'string'
+            || !parsed.resourceType.trim()
+            || (parsed.resourceType === 'Bundle' && !Array.isArray(parsed.entry))
+          ) {
             throw new Error('JSON must be a FHIR Bundle or Resource object.');
           }
           renderDashboard(parsed);
           showToast(`Loaded FHIR JSON bundle: ${fileName}`);
           return;
         }
-        renderDashboard(parseTextToFhirBundle(payloadText));
+        renderDashboard(parseTextToFhirBundle(cleanText));
         showToast(`Extracted and converted report: ${fileName}`);
       } catch (err) {
         const prefix = isJson ? 'Error parsing uploaded JSON file: ' : 'Error converting report to FHIR: ';
@@ -2191,6 +2282,34 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 _HTML_PREFIX, _HTML_SUFFIX = HTML_TEMPLATE.split("__ACTIVE_BUNDLE_JSON__", 1)
 
 
+def _atomic_write_chunks(dest: Path, chunks: tuple[str, ...]) -> None:
+    """Atomically writes UTF-8 text chunks via a closed sibling temp file (Windows-safe)."""
+    if dest.is_dir():
+        raise IsADirectoryError(f"Output path is an existing directory: {dest}")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Optional[str] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=dest.parent,
+            prefix=f".{dest.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_path = f.name
+            for chunk in chunks:
+                f.write(chunk)
+        os.replace(tmp_path, dest)
+        tmp_path = None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
 def generate_html_dashboard(bundle: Dict[str, Any], output_html_path: str = DEFAULT_VIEWER_PATH) -> str:
     """
     Generates a dedicated Web UI Dashboard from an extracted HL7 FHIR Bundle.
@@ -2209,13 +2328,40 @@ def generate_html_dashboard(bundle: Dict[str, Any], output_html_path: str = DEFA
     bundle_json_str = json.dumps(bundle, separators=(",", ":"), allow_nan=False).translate(_HTML_SCRIPT_JSON_ESCAPE)
 
     out_path = Path(output_html_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    with out_path.open("w", encoding="utf-8") as f:
-        f.write(_HTML_PREFIX)
-        f.write(bundle_json_str)
-        f.write(_HTML_SUFFIX)
-
+    _atomic_write_chunks(out_path, (_HTML_PREFIX, bundle_json_str, _HTML_SUFFIX))
     return output_html_path
+
+
+def sync_default_viewer_mirror(html_path: str) -> Optional[Path]:
+    """Syncs `skills/lab-report-to-fhir/ui/fhir_viewer.html` when targeting the default viewer path."""
+    src_resolved = Path(html_path).resolve()
+    skills_dir = Path("skills") / "lab-report-to-fhir"
+    if src_resolved != Path(DEFAULT_VIEWER_PATH).resolve() or not skills_dir.is_dir():
+        return None
+    skills_ui_path = skills_dir / "ui" / "fhir_viewer.html"
+    if skills_ui_path.resolve() == src_resolved:
+        return None
+    skills_ui_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Optional[str] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=skills_ui_path.parent,
+            prefix=f".{skills_ui_path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_path = f.name
+        shutil.copyfile(html_path, tmp_path)
+        os.replace(tmp_path, skills_ui_path)
+        tmp_path = None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+    return skills_ui_path
 
 
 def open_in_browser(html_path: str) -> bool:
@@ -2232,7 +2378,7 @@ def _load_bundle_for_visualizer(input_file: str) -> Dict[str, Any]:
     ext = in_path.suffix.lower()
     if ext == ".json":
         with in_path.open("r", encoding="utf-8-sig") as f:
-            bundle = json.load(f)
+            bundle = json.load(f, parse_constant=reject_json_constant)
         if not isinstance(bundle, dict) or bundle.get("resourceType") != "Bundle" or not isinstance(bundle.get("entry"), list):
             raise ValueError(f"'{input_file}' is not a valid FHIR Bundle JSON object.")
         print(f"Loaded FHIR JSON bundle from: {input_file}")
@@ -2261,19 +2407,12 @@ def main() -> None:
 
     try:
         bundle = _load_bundle_for_visualizer(args.input_file)
+        html_path = generate_html_dashboard(bundle=bundle, output_html_path=args.output)
+        print(f"Generated report-specific Web UI dashboard at: {html_path}")
+        sync_default_viewer_mirror(html_path)
     except (OSError, ValueError, RuntimeError) as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
-
-    html_path = generate_html_dashboard(bundle=bundle, output_html_path=args.output)
-    print(f"Generated report-specific Web UI dashboard at: {html_path}")
-
-    # Also sync to skills directory if targeting the default viewer path
-    skills_dir = Path("skills") / "lab-report-to-fhir"
-    if Path(args.output) == Path(DEFAULT_VIEWER_PATH) and skills_dir.is_dir():
-        skills_ui_path = skills_dir / "ui" / "fhir_viewer.html"
-        skills_ui_path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(html_path, skills_ui_path)
 
     if not args.no_open:
         print("Opening in default web browser...")

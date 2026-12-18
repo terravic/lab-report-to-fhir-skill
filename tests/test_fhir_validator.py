@@ -215,3 +215,23 @@ def test_validator_handles_unhashable_json_enum_fields_without_crashing():
         res = validate_fhir_bundle(bundle)
         assert res["is_valid"] is False
         assert len(res["errors"]) >= 1
+
+
+def test_validator_rejects_nonfinite_floats_empty_objects_and_invalid_timestamp():
+    b_nan = _make_valid_transaction_bundle()
+    b_nan["entry"][-2]["resource"]["valueQuantity"]["value"] = float("nan")
+    res_nan = validate_fhir_bundle(b_nan)
+    assert res_nan["is_valid"] is False
+    assert any("finite" in e for e in res_nan["errors"])
+
+    b_empty_obj = _make_valid_transaction_bundle()
+    b_empty_obj["entry"][-2]["resource"]["valueQuantity"] = {}
+    res_empty_obj = validate_fhir_bundle(b_empty_obj)
+    assert res_empty_obj["is_valid"] is False
+    assert any("ele-1" in e for e in res_empty_obj["errors"])
+
+    b_ts = _make_valid_transaction_bundle()
+    b_ts["timestamp"] = "2026-02-31T00:00:00Z"
+    res_ts = validate_fhir_bundle(b_ts)
+    assert res_ts["is_valid"] is False
+    assert any("timestamp" in e for e in res_ts["errors"])

@@ -159,3 +159,52 @@ def test_visualize_script_rejects_non_fhir_json(tmp_path):
     )
     assert proc.returncode != 0
     assert not out_html.exists()
+
+
+def test_validate_and_visualize_reject_nan_json_and_dir_output(tmp_path):
+    nan_json = tmp_path / "nan_bundle.json"
+    nan_json.write_text(
+        '{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Observation","id":"o1","valueQuantity":{"value":NaN}}}]}',
+        encoding="utf-8",
+    )
+    val_proc = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts/validate.py"), "-i", str(nan_json)],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert val_proc.returncode != 0
+    assert "Non-standard JSON constant" in val_proc.stdout
+
+    out_html = tmp_path / "nan_viewer.html"
+    vis_nan = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "scripts/visualize.py"), str(nan_json), "-o", str(out_html), "--no-open"],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert vis_nan.returncode != 0
+    assert "Traceback" not in vis_nan.stderr
+    assert not out_html.exists()
+
+    out_dir = tmp_path / "existing_dir"
+    out_dir.mkdir()
+    vis_dir = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts/visualize.py"),
+            str(OUTPUT_DIR / "synthetic_cancer_lab_report_fhir.json"),
+            "-o",
+            str(out_dir),
+            "--no-open",
+        ],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert vis_dir.returncode != 0
+    assert "Traceback" not in vis_dir.stderr
+    assert "Error:" in vis_dir.stderr

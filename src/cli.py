@@ -8,12 +8,18 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.parser import parse_lab_report_file
 from src.fhir_builder import FHIRBundleBuilder, convert_parsed_data_to_fhir
 from src.fhir_validator import validate_fhir_bundle
-from src.visualizer import DEFAULT_VIEWER_PATH, generate_html_dashboard, open_in_browser
+from src.visualizer import (
+    DEFAULT_VIEWER_PATH,
+    generate_html_dashboard,
+    open_in_browser,
+    sync_default_viewer_mirror,
+)
 
 DEFAULT_OUTPUT_DIR = "output"
 STATUS_SUCCESS = "SUCCESS"
@@ -26,9 +32,35 @@ def _default_output_path(pdf_path: str, output_dir: str) -> str:
     return str(Path(output_dir) / f"{slug}_fhir.json")
 
 
+def _atomic_write_text(dest: Path, content: str) -> None:
+    """Atomically writes UTF-8 text via a closed sibling temp file (Windows-safe)."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Optional[str] = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=dest.parent,
+            prefix=f".{dest.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_path = f.name
+            f.write(content)
+        os.replace(tmp_path, dest)
+        tmp_path = None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
 def _launch_dashboard(bundle: Dict[str, Any], label: Optional[str] = None) -> None:
-    """Generates the default Web UI dashboard and opens it in the browser."""
+    """Generates the default Web UI dashboard, syncs the skill mirror if present, and opens it."""
     html_path = generate_html_dashboard(bundle=bundle, output_html_path=DEFAULT_VIEWER_PATH)
+    sync_default_viewer_mirror(html_path)
     suffix = f" for {label}" if label else ""
     print(f"Generated Web UI dashboard{suffix} at: {html_path}")
     open_in_browser(html_path)
@@ -61,12 +93,12 @@ def process_single_file(
 
     if output_path:
         out_p = Path(output_path)
-        out_p.parent.mkdir(parents=True, exist_ok=True)
-        with out_p.open("w", encoding="utf-8") as f:
-            if compact:
-                json.dump(bundle, f, separators=(',', ':'), allow_nan=False)
-            else:
-                json.dump(bundle, f, indent=2, allow_nan=False)
+        serialized = (
+            json.dumps(bundle, separators=(',', ':'), allow_nan=False)
+            if compact
+            else json.dumps(bundle, indent=2, allow_nan=False)
+        )
+        _atomic_write_text(out_p, serialized)
         print(f"Saved FHIR Bundle to: {output_path}")
 
     if view:

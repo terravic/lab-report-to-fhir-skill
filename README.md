@@ -113,6 +113,7 @@ All file paths in this project are referenced relative to the repository root di
 |       |   `-- loinc_snomed_mapping.md          # LOINC and SNOMED CT ontology reference tables
 |       |-- scripts/
 |       |   |-- convert.py                       # Skill conversion runner
+|       |   |-- validate.py                      # Skill validation runner
 |       |   `-- visualize.py                     # Skill visualizer runner
 |       `-- ui/
 |           `-- fhir_viewer.html                 # Packaged standalone Web UI dashboard
@@ -291,8 +292,8 @@ When converting a report, the toolkit generates a standalone HTML application (`
    - Filter observations by keyword, LOINC code, or category (`All Observations`, `Flagged / Abnormal`, `Quantitative Gauges`, `Genomic Variants`).
 4. **Quantitative Range Gauges and Variant Chips**:
    - Displays horizontal meters marking reference intervals (`Low`, `Normal`, `High`) for numeric results and structured chips for genomic variants (HGVS DNA, HGVS protein, VAF, zygosity).
-5. **Light / Dark Theme Toggle and File Upload**:
-   - Supports switching between Light and Dark themes and drag-and-drop loading of JSON, text, CSV, or PDF files.
+5. **Light / Dark / System Theme Selector and File Upload**:
+   - Supports switching between Light, Dark, and System themes and drag-and-drop loading of FHIR JSON, plain-text, or CSV files (binary PDF parsing uses the Python CLI `scripts/visualize.py`).
 
 ### How to Launch and Use the Visualizer
 
@@ -354,7 +355,7 @@ python3 scripts/convert.py -i "reports/synthetic_mced_negative.pdf" -o "output/m
 #### CLI Arguments:
 - `-i, --input`: Relative path to an input PDF file or directory.
 - `-o, --output`: Relative path to an output JSON file or directory.
-- `-t, --type`: FHIR Bundle type (`transaction` [default] or `collection`).
+- `-t, --type`: FHIR Bundle type (`transaction` [default], `collection`, or `batch`).
 - `--no-validate`: Skip FHIR schema and referential validation.
 - `--compact`: Output minified JSON.
 - `--view, --ui`: Open the generated HTML dashboard in the system browser.

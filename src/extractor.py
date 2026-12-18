@@ -35,6 +35,8 @@ _CHAR_TRANSLATION_TABLE = str.maketrans({
 })
 _CID_RE = re.compile(r'\(cid:\d+\)')
 _PUA_RE = re.compile(r'[\ue000-\uf8ff]')
+_CTRL_NL_RE = re.compile(r'[\x0b\x0c]')
+_CTRL_STRIP_RE = re.compile(r'[\x00-\x08\x0e-\x1f\x7f\ufeff]')
 _HORIZ_WS_RE = re.compile(r'[ \t]+')
 _MULTI_NL_RE = re.compile(r'\n{3,}')
 
@@ -52,6 +54,8 @@ def clean_extracted_text(text: str) -> str:
     text = _CID_RE.sub(' ', text)
     text = _PUA_RE.sub(' ', text)
     text = text.replace('\r\n', '\n').replace('\r', '\n')
+    text = _CTRL_NL_RE.sub('\n', text)
+    text = _CTRL_STRIP_RE.sub('', text)
 
     lines = [_HORIZ_WS_RE.sub(' ', line).strip() for line in text.split('\n')]
     return _MULTI_NL_RE.sub('\n\n', '\n'.join(lines)).strip()

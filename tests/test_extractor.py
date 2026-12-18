@@ -24,6 +24,11 @@ def test_clean_extracted_text_ligatures():
     assert clean_extracted_text("ﬁle ﬂow ﬀ ﬃ ﬄ") == "file flow ff ffi ffl"
 
 
+def test_clean_extracted_text_strips_bom_and_control_chars():
+    raw = "\ufeffTest:\x00 Multi-Cancer\x0cLine 2\x07"
+    assert clean_extracted_text(raw) == "Test: Multi-Cancer\nLine 2"
+
+
 def test_extract_text_from_pdf():
     pdf_path = str(REPORTS_DIR / "synthetic_cancer_lab_report.pdf")
     assert os.path.exists(pdf_path), "Sample report must exist"

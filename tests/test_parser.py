@@ -262,3 +262,37 @@ Conclusion: Heterozygous pathogenic founder mutation in BRCA1 confirming HBOC sy
     assert by_name["BRCA1 Genetic Analysis"]["interpretation"] == "A"
     assert by_name["BRCA2 Genetic Analysis"]["interpretation"] == "N"
     assert by_name["TP53 Genetic Analysis"]["interpretation"] == "N"
+
+
+def test_parser_handles_malformed_tables_reject_prefixes_and_case_insensitive_mced():
+    assert normalize_date("05/12/1972 (age 54)") == "1972-05-12"
+    pages = [{
+        "page_number": 1,
+        "raw_text": (
+            "\ufeffName: Jane Fallback\n"
+            "Result: CANCER SIGNAL NOT DETECTED\n"
+            "Methodology:   \n"
+        ),
+        "cleaned_text": (
+            "Name: Jane Fallback\n"
+            "Result: CANCER SIGNAL NOT DETECTED\n"
+            "Methodology:   \n"
+        ),
+        "tables": None,
+    }, {
+        "page_number": 2,
+        "raw_text": "",
+        "cleaned_text": "",
+        "tables": [
+            [["Name: Demographics"], ["Name: Real Patient, "]],
+            [[]],
+            [["Test", "Result"], ["", "ignored"], ["Glucose", "90 mg/dL"]],
+        ],
+    }]
+    parsed = LabReportParser(pages).parse()
+    assert parsed["patient"]["name"] == "Real Patient"
+    assert parsed["methodology"] is None
+    obs_names = [o["test_name"] for o in parsed["observations"]]
+    assert obs_names == ["Cancer Signal Status", "Glucose"]
+    assert parsed["observations"][0]["value"] == "Cancer Signal Not Detected"
+    assert parsed["observations"][0]["interpretation"] == "N"

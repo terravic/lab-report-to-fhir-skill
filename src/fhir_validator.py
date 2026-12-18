@@ -7,6 +7,7 @@ import argparse
 from collections import Counter
 from datetime import date
 import json
+import math
 import os
 import re
 import sys
@@ -17,6 +18,11 @@ _FHIR_INSTANT_RE = re.compile(
     r'T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$'
 )
 _FHIR_DATE_RE = re.compile(r'^\d{4}(?:-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?)?$')
+
+
+def reject_json_constant(token: str) -> Any:
+    """Rejects non-RFC-8259 JSON numeric constants (NaN, Infinity, -Infinity)."""
+    raise ValueError(f"Non-standard JSON constant '{token}' is not allowed.")
 
 
 def _is_valid_calendar_date(ymd: str) -> bool:
@@ -91,6 +97,13 @@ class FHIRValidator:
             self.errors.append(
                 f"Invalid or missing Bundle type: '{bundle_type}'. Allowed types: {sorted(self.ALLOWED_BUNDLE_TYPES)}."
             )
+
+        timestamp = self.bundle.get("timestamp")
+        if timestamp is not None:
+            if not isinstance(timestamp, str) or not is_valid_fhir_instant(timestamp):
+                self.errors.append(
+                    f"Bundle 'timestamp' must be a valid FHIR instant (YYYY-MM-DDThh:mm:ssZ), got '{timestamp}'."
+                )
 
         entries = self.bundle.get("entry")
         if not isinstance(entries, list) or not entries:
@@ -210,25 +223,37 @@ class FHIRValidator:
         return resources
 
     def _check_no_empty_primitives(self, obj: Any, path: str) -> None:
-        """Enforces HL7 FHIR R4 rule ele-1: no empty strings or empty arrays."""
+        """Enforces HL7 FHIR R4 rule ele-1 (no empty strings/arrays/objects) and finite JSON numbers."""
         if isinstance(obj, str):
             if not obj.strip():
                 self.errors.append(f"{path} must not be an empty string (FHIR ele-1).")
+            return
+        if isinstance(obj, float) and not math.isfinite(obj):
+            self.errors.append(f"{path} must be a finite JSON number, got '{obj}'.")
             return
         if isinstance(obj, list):
             if not obj:
                 self.errors.append(f"{path} must not be an empty array (FHIR ele-1).")
                 return
             for i, item in enumerate(obj):
-                if isinstance(item, (dict, list)) or (isinstance(item, str) and not item.strip()):
+                if (
+                    isinstance(item, (dict, list))
+                    or (isinstance(item, str) and not item.strip())
+                    or (isinstance(item, float) and not math.isfinite(item))
+                ):
                     self._check_no_empty_primitives(item, f"{path}[{i}]")
             return
         if not isinstance(obj, dict):
+            return
+        if not obj:
+            self.errors.append(f"{path} must not be an empty object (FHIR ele-1).")
             return
         for key, val in obj.items():
             if isinstance(val, str):
                 if not val.strip():
                     self.errors.append(f"{path}.{key} must not be an empty string (FHIR ele-1).")
+            elif isinstance(val, float) and not math.isfinite(val):
+                self.errors.append(f"{path}.{key} must be a finite JSON number, got '{val}'.")
             elif isinstance(val, (dict, list)):
                 self._check_no_empty_primitives(val, f"{path}.{key}")
 
@@ -392,7 +417,7 @@ def _validate_json_file(file_path: str) -> bool:
     base_name = os.path.basename(file_path)
     try:
         with open(file_path, "r", encoding="utf-8-sig") as f:
-            bundle = json.load(f)
+            bundle = json.load(f, parse_constant=reject_json_constant)
         result = validate_fhir_bundle(bundle)
         status_str = "VALID" if result["is_valid"] else "INVALID"
         print(f"[{status_str}] {base_name}")

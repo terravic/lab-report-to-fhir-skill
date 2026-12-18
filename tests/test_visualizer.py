@@ -518,6 +518,114 @@ function testAbnormalInterpLabelsAndMalformedEntries({ ctx, getEl }) {
   assert.ok(ctx.syntaxHighlightJson('primitive').includes('primitive'));
 }
 
+function testP1P2ClinicalGaugeBannerInspectorAndUploadFixes({ ctx, getEl }) {
+  // 1. Out-of-range numeric Abnormal (A) observation (e.g. ctDNA 2.1% vs <0.1%) plots in red zone (>65%), not green
+  //    AND decimal conclusion (phi = 47.8) is not truncated mid-number
+  //    AND missing CAP identifier renders N/A (never fabricated "Verified")
+  //    AND FHIR HumanName with given+family (no text) renders properly
+  //    AND valueCodeableConcept / valueInteger / valueBoolean render cleanly
+  //    AND negated interpretation text with code N is not falsely marked Abnormal
+  ctx.renderDashboard({
+    resourceType: 'Bundle',
+    type: 'collection',
+    entry: [
+      { fullUrl: 'urn:uuid:p4', resource: { resourceType: 'Patient', id: 'p4', name: [{ given: ['Ada', 'L.'], family: 'Lovelace' }] } },
+      { fullUrl: 'urn:uuid:org4', resource: { resourceType: 'Organization', id: 'org4', name: 'Plain Lab', identifier: null } },
+      {
+        fullUrl: 'urn:uuid:o-ctdna',
+        resource: {
+          resourceType: 'Observation',
+          id: 'o-ctdna',
+          status: 'final',
+          code: { text: 'Total ctDNA Fraction', coding: [{ code: 'LOCAL' }] },
+          valueQuantity: { value: 2.1, unit: '%' },
+          referenceRange: [{ text: '< 0.1%', high: { value: 0.1, unit: '%' } }],
+          interpretation: [{ coding: [{ code: 'A', display: 'Abnormal' }] }],
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:o-cc',
+        resource: {
+          resourceType: 'Observation',
+          id: 'o-cc',
+          status: 'final',
+          code: { text: 'SEPT9 Coded' },
+          valueCodeableConcept: { text: 'Negative' },
+          interpretation: [{ text: 'No pathogenic variant', coding: [{ code: 'N' }] }],
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:o-int',
+        resource: {
+          resourceType: 'Observation',
+          id: 'o-int',
+          status: 'final',
+          code: { text: 'Variant Count' },
+          valueInteger: 0,
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:o-bool',
+        resource: {
+          resourceType: 'Observation',
+          id: 'o-bool',
+          status: 'final',
+          code: { text: 'QC Passed' },
+          valueBoolean: true,
+        },
+      },
+      {
+        fullUrl: 'urn:uuid:dr4',
+        resource: {
+          resourceType: 'DiagnosticReport',
+          id: 'dr4',
+          status: 'final',
+          code: { text: 'Prostate Panel' },
+          subject: { reference: 'urn:uuid:p4' },
+          performer: [{ reference: 'urn:uuid:org4' }],
+          result: [
+            { reference: 'urn:uuid:o-ctdna' },
+            { reference: 'urn:uuid:o-cc' },
+            { reference: 'urn:uuid:o-int' },
+            { reference: 'urn:uuid:o-bool' },
+          ],
+          conclusion: 'Patient has an elevated Prostate Health Index (phi = 47.8) indicating high risk. Follow up advised.',
+        },
+      },
+    ],
+  });
+
+  assert.strictEqual(getEl('patient-name').textContent, 'Ada L. Lovelace');
+  assert.ok(getEl('banner-subtitle').textContent.includes('phi = 47.8'), 'Decimal number must not be truncated');
+  assert.ok(getEl('org-details').innerHTML.includes('CAP Accr: N/A'), 'Missing CAP must render N/A, not Verified');
+  const ctdnaRow = getEl('biomarkers-list').children.find(r => r.id === 'obs-card-o-ctdna');
+  const leftM = ctdnaRow.innerHTML.match(/left:\s*([0-9.]+)%/);
+  assert.ok(leftM && parseFloat(leftM[1]) >= 72, `Out-of-range ctDNA pointer must be in red zone (>=72%), got ${leftM && leftM[1]}`);
+  const ccRow = getEl('biomarkers-list').children.find(r => r.id === 'obs-card-o-cc');
+  assert.ok(ccRow.innerHTML.includes('Negative'));
+  assert.strictEqual(ccRow.getAttribute('data-is-flagged'), 'false', 'Negated normal interpretation text must not flag Abnormal');
+  const intRow = getEl('biomarkers-list').children.find(r => r.id === 'obs-card-o-int');
+  assert.ok(intRow.innerHTML.includes('>0 <'));
+  const boolRow = getEl('biomarkers-list').children.find(r => r.id === 'obs-card-o-bool');
+  assert.ok(boolRow.innerHTML.includes('True'));
+
+  // 2. Stale filter/search resets on new bundle load, AND single Patient resource updates inspector instead of leaking prior patient JSON
+  getEl('biomarker-search').value = 'ctdna';
+  ctx.setCategoryFilter('flagged');
+  ctx.handleUploadedPayload('\uFEFF' + JSON.stringify({ resourceType: 'Patient', id: 'bundle', name: [{ text: 'Fresh Patient' }] }), 'bom_patient.json', true);
+  assert.strictEqual(getEl('biomarker-search').value, '');
+  assert.strictEqual(getEl('pill-all').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(getEl('pill-flagged').getAttribute('aria-pressed'), 'false');
+  assert.ok(getEl('json-display').innerHTML.includes('Fresh Patient'), 'Inspector must update to new Bundle when DiagnosticReport is absent');
+  assert.ok(!getEl('json-display').innerHTML.includes('Ada L. Lovelace'), 'Inspector must not leak prior patient JSON');
+
+  // 3. Malformed Bundle without array entry fails closed with error toast instead of false success
+  const prevBundle = vm.runInContext('ACTIVE_BUNDLE', ctx);
+  ctx.handleUploadedPayload('{"resourceType":"Bundle","entry":"bad"}', 'bad_bundle.json', true);
+  assert.ok(getEl('status-toast').textContent.includes('Error parsing uploaded JSON'));
+  assert.strictEqual(vm.runInContext('ACTIVE_BUNDLE', ctx), prevBundle);
+}
+
 const mainEnv = testStorageFallbackAndInitialRender();
 testInteractiveThemeSelector();
 testLowFlagFilter(mainEnv);
@@ -526,6 +634,7 @@ testXssAndGaugeSafety(mainEnv);
 testUploadRejectionAndPlainTextParser(mainEnv);
 testMultiPatientScoping(mainEnv);
 testAbnormalInterpLabelsAndMalformedEntries(mainEnv);
+testP1P2ClinicalGaugeBannerInspectorAndUploadFixes(mainEnv);
 console.log('ALL_JS_CHECKS_PASSED');
 """
     head_script_file = tmp_path / "head_init.js"

@@ -34,7 +34,6 @@ _MONTH_MAP: Dict[str, int] = {
     "dec": 12, "december": 12,
 }
 
-_AGE_SUFFIX_RE = re.compile(r'\(Age\s*\d+\)')
 _AGE_CAPTURE_RE = re.compile(r'\(Age\s*(\d+)\)', re.IGNORECASE)
 _ISO_YMD_RE = re.compile(r'(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})')
 _MONTH_NAME_DATE_RE = re.compile(r'([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})')
@@ -234,7 +233,7 @@ def normalize_date(date_str: str) -> Optional[str]:
     if not date_str:
         return None
 
-    cleaned = _AGE_SUFFIX_RE.sub('', str(date_str)).strip().rstrip('.,;')
+    cleaned = _AGE_CAPTURE_RE.sub('', str(date_str)).strip().rstrip('.,;')
     if not cleaned:
         return None
 
@@ -524,8 +523,18 @@ class LabReportParser:
             ]
             self.raw_text = "\n\n--- PAGE BREAK ---\n\n".join(page_texts)
             for p in input_data:
-                for table in p.get("tables", []):
-                    cleaned_table = [[clean_extracted_text(cell or '') for cell in row] for row in table]
+                if not isinstance(p, dict):
+                    continue
+                for table in p.get("tables") or []:
+                    if not table:
+                        continue
+                    cleaned_table = [
+                        [clean_extracted_text(str(cell) if cell is not None else '') for cell in row]
+                        for row in table
+                        if row
+                    ]
+                    if not cleaned_table:
+                        continue
                     self.extracted_tables.append(cleaned_table)
                     for row in cleaned_table:
                         # All metadata table patterns require a ':' label delimiter; skip non-KV data cells
@@ -564,12 +573,24 @@ class LabReportParser:
                 return line_clean
         return "Laboratory Diagnostic Report"
 
-    def _extract_from_tables(self, pattern: re.Pattern) -> Optional[str]:
+    def _extract_from_tables(
+        self,
+        pattern: re.Pattern,
+        *,
+        rstrip_chars: str = "",
+        reject_prefixes: Tuple[str, ...] = (),
+    ) -> Optional[str]:
         """Finds matching text across extracted key-value table cells."""
         for cell in self._kv_table_cells:
             m = pattern.search(cell)
-            if m:
-                return m.group(1).strip()
+            if not m:
+                continue
+            cand = m.group(1).strip()
+            if rstrip_chars:
+                cand = cand.rstrip(rstrip_chars)
+            if not cand or (reject_prefixes and cand.lower().startswith(reject_prefixes)):
+                continue
+            return cand
         return None
 
     def _search_text(
@@ -598,7 +619,11 @@ class LabReportParser:
         reject_prefixes: Tuple[str, ...] = (),
     ) -> Optional[str]:
         """Extracts a field prioritizing structured table cells before raw text fallback."""
-        return self._extract_from_tables(table_pattern) or self._search_text(
+        return self._extract_from_tables(
+            table_pattern,
+            rstrip_chars=rstrip_chars,
+            reject_prefixes=reject_prefixes,
+        ) or self._search_text(
             text_pattern,
             rstrip_chars=rstrip_chars,
             reject_prefixes=reject_prefixes,
@@ -609,7 +634,7 @@ class LabReportParser:
         match = pattern.search(self.raw_text)
         if not match:
             return None
-        return " ".join(match.group(1).split())
+        return " ".join(match.group(1).replace("--- PAGE BREAK ---", " ").split()) or None
 
     def _extract_gender(self, table_sex: Optional[str]) -> str:
         if table_sex:
@@ -635,7 +660,11 @@ class LabReportParser:
         if not dob:
             fallback_dob = self._search_text(_TXT_DOB_RE, rstrip_chars=", ")
             if fallback_dob:
-                dob, age = _parse_dob_and_age(fallback_dob)
+                fb_dob, fb_age = _parse_dob_and_age(fallback_dob)
+                if fb_dob:
+                    dob = fb_dob
+                if age is None and fb_age is not None:
+                    age = fb_age
         if age is None and dob:
             age = _compute_age(dob, reference_date_str)
 
@@ -672,7 +701,7 @@ class LabReportParser:
                     break
 
         dir_match = _LAB_DIRECTOR_RE.search(self.raw_text)
-        lab_director = " ".join(dir_match.group(1).split()).rstrip(',;| ') if dir_match else None
+        lab_director = (" ".join(dir_match.group(1).split()).rstrip(',;| ') or None) if dir_match else None
 
         addr_match = _US_ADDRESS_RE.search(self.raw_text)
         address = addr_match.group(1).strip() if addr_match else self._extract_section(_LAB_ADDRESS_RE)
@@ -738,8 +767,10 @@ class LabReportParser:
                 continue
             orig_num_m = _DIGITS_RE.search(row[0])
             num_str = orig_num_m.group(0) if orig_num_m else "1"
-            tissue = row[1].replace('\n', ' ')
-            freq = row[2].replace('\n', ' ')
+            tissue = row[1].replace('\n', ' ').strip()
+            if not tissue:
+                continue
+            freq = row[2].replace('\n', ' ').strip()
             obs_key = f"CSO_{num_str}_{tissue}"
             if obs_key in seen_keys:
                 continue
@@ -770,7 +801,9 @@ class LabReportParser:
         for row in rows:
             if len(row) < 2:
                 continue
-            test_name = row[0].replace('\n', ' ')
+            test_name = row[0].replace('\n', ' ').strip()
+            if not test_name:
+                continue
             raw_loinc = _cell(row, col_idx["loinc"])
             if not raw_loinc or raw_loinc.lower() == "local":
                 loinc_code, code_system = "LOCAL", LOCAL_CODE_SYSTEM
@@ -830,7 +863,7 @@ class LabReportParser:
         seen_keys: Set[str] = set()
 
         for table in self.extracted_tables:
-            if not table or len(table) < 2:
+            if not table or len(table) < 2 or not table[0]:
                 continue
             header = [c.lower() for c in table[0]]
             if len(header) >= 3 and "priority" in header[0] and "origin" in header[1]:
@@ -841,12 +874,12 @@ class LabReportParser:
         if not observations:
             self._extract_bullet_observations(observations, seen_keys)
 
-        res_text = summary_result.get("result_text") or ""
+        res_lower = (summary_result.get("result_text") or "").lower()
         if _obs_key(_LOINC_CANCER_SIGNAL, "Cancer Signal Status") not in seen_keys:
-            if "Cancer Signal Detected" in res_text:
-                observations.insert(0, _build_cancer_signal_observation(detected=True))
-            elif "Cancer Signal Not Detected" in res_text:
+            if "cancer signal not detected" in res_lower:
                 observations.insert(0, _build_cancer_signal_observation(detected=False))
+            elif "cancer signal detected" in res_lower:
+                observations.insert(0, _build_cancer_signal_observation(detected=True))
 
         return observations
 

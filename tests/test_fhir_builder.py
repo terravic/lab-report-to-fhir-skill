@@ -249,3 +249,35 @@ def test_interpretation_display_never_downgrades_abnormal_codes_to_normal(sample
     assert obs_by_name["NegTest"] == "Negative"
     assert obs_by_name["CustomFlag"] == "IND"
     assert validate_fhir_bundle(bundle)["is_valid"] is True
+
+
+def test_builder_does_not_fabricate_clia_and_handles_none_whitespace_and_control_chars():
+    with pytest.raises(ValueError, match="dictionary"):
+        FHIRBundleBuilder(None)  # type: ignore[arg-type]
+
+    minimal = {
+        "report_title": "   ",
+        "patient": {"name": "Alice\x00\x0cSmith", "gender": "  Female  ", "dob": "   ", "patient_id": "  "},
+        "provider": {"name": "   ", "npi": None},
+        "facility": {"name": "Independent Lab", "clia_id": None, "lab_director": "Dr. Director"},
+        "specimen": {"specimen_id": "  ", "collection_date": None, "volume": "7.5 mL"},
+        "summary_result": None,
+        "observations": None,
+    }
+    bundle = convert_parsed_data_to_fhir(minimal)
+    assert validate_fhir_bundle(bundle)["is_valid"] is True
+
+    by_type = {e["resource"]["resourceType"]: e["resource"] for e in bundle["entry"]}
+    assert "Practitioner" not in by_type
+    assert "identifier" not in by_type["Organization"]
+    assert by_type["Patient"]["gender"] == "female"
+    assert "birthDate" not in by_type["Patient"]
+    assert by_type["Specimen"]["collection"]["quantity"]["value"] == 7.5
+    assert "CLIA ID: N/A" in by_type["DiagnosticReport"]["conclusion"]
+    assert "CLIA ID: None" not in by_type["DiagnosticReport"]["conclusion"]
+
+    # Every text.div must be valid XML 1.0 even when raw input had control chars
+    for entry in bundle["entry"]:
+        div = entry["resource"].get("text", {}).get("div")
+        if div:
+            ET.fromstring(div)

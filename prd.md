@@ -86,7 +86,7 @@ Manual transcription of PDF findings into Electronic Health Record (EHR) systems
 - Link `Observation.subject`, `Specimen.subject`, and `DiagnosticReport.subject` to the `Patient` UUID (`urn:uuid:<id>`).
 - Link `DiagnosticReport.result` to every generated `Observation` UUID.
 - Link `DiagnosticReport.performer` to the `Practitioner` and `Organization` UUIDs, and `DiagnosticReport.specimen` to the `Specimen` UUID.
-- Support `transaction` (with `POST` request blocks per entry) and `collection` bundle types.
+- Support `transaction` and `batch` (with `POST` request blocks per entry) as well as `collection` bundle types.
 
 ### FR-5: Schema and Referential Validation (`src/fhir_validator.py`)
 - Verify top-level `Bundle` structure, allowed `Bundle.type`, and non-empty `entry` array.
@@ -100,7 +100,7 @@ Manual transcription of PDF findings into Electronic Health Record (EHR) systems
   - **Clinical Diagnostic View (Left)**: Severity-coded result banner, 4-card demographic and governance grid, 4-step specimen chain-of-custody timeline, biomarker search and category filter pills (`All Observations`, `Flagged / Abnormal`, `Quantitative Gauges`, `Genomic Variants`), horizontal quantitative reference range gauges, genomic variant chips, cancer signal origin probability bars, clinical recommendations list, and methodology/limitations cards.
   - **FHIR Resource Inspector (Right)**: Syntax-highlighted JSON viewer with resource navigation tabs (`Bundle (Full)`, `Patient`, `Practitioner`, `Organization`, `Specimen`, individual `Observation` tabs, `DiagnosticReport`), one-click JSON clipboard copy, and bundle JSON file download.
 - Support bidirectional click-to-inspect synchronization between clinical cards/rows and the FHIR JSON inspector.
-- Support Light and Dark mode themes and client-side drag-and-drop upload for JSON, text, CSV, and PDF files.
+- Support Light, Dark, and System theme modes and client-side drag-and-drop upload for FHIR JSON, plain-text, and CSV files (with binary PDF conversion handled by the Python CLI).
 
 ### FR-7: Synthetic Test Data Suite (`src/synthetic_generator.py`)
 - Maintain five synthetic oncology PDF reports in `reports/` with corresponding FHIR R4 JSON bundles in `output/` and standalone HTML dashboards in `ui/`:
