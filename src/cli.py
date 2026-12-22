@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import sys
-import tempfile
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.parser import parse_lab_report_file
@@ -16,6 +15,7 @@ from src.fhir_builder import FHIRBundleBuilder, convert_parsed_data_to_fhir
 from src.fhir_validator import validate_fhir_bundle
 from src.visualizer import (
     DEFAULT_VIEWER_PATH,
+    atomic_output_file,
     generate_html_dashboard,
     open_in_browser,
     sync_default_viewer_mirror,
@@ -30,31 +30,6 @@ def _default_output_path(pdf_path: str, output_dir: str) -> str:
     """Builds the default `<slug>_fhir.json` output path under `output_dir`."""
     slug = Path(pdf_path).stem.lower().replace(" ", "_")
     return str(Path(output_dir) / f"{slug}_fhir.json")
-
-
-def _atomic_write_text(dest: Path, content: str) -> None:
-    """Atomically writes UTF-8 text via a closed sibling temp file (Windows-safe)."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path: Optional[str] = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=dest.parent,
-            prefix=f".{dest.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as f:
-            tmp_path = f.name
-            f.write(content)
-        os.replace(tmp_path, dest)
-        tmp_path = None
-    finally:
-        if tmp_path and os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
 
 
 def _launch_dashboard(bundle: Dict[str, Any], label: Optional[str] = None) -> None:
@@ -98,7 +73,8 @@ def process_single_file(
             if compact
             else json.dumps(bundle, indent=2, allow_nan=False)
         )
-        _atomic_write_text(out_p, serialized)
+        with atomic_output_file(out_p) as f:
+            f.write(serialized)
         print(f"Saved FHIR Bundle to: {output_path}")
 
     if view:

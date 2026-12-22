@@ -11,7 +11,7 @@ import math
 import os
 import re
 import sys
-from typing import Any, AbstractSet, Dict, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Dict, Iterator, List, Optional, Set, Tuple, Union
 
 _FHIR_INSTANT_RE = re.compile(
     r'^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])'
@@ -56,6 +56,9 @@ class FHIRValidator:
     _DIAG_PERFORMER_TYPES = frozenset({"Practitioner", "PractitionerRole", "Organization", "CareTeam"})
     _OBS_PERFORMER_TYPES = frozenset({"Practitioner", "PractitionerRole", "Organization", "CareTeam", "Patient", "RelatedPerson"})
     _SPECIMEN_SUBJECT_TYPES = frozenset({"Patient", "Group", "Device", "Substance", "Location"})
+    MAX_ELE1_ERRORS = 100
+    MAX_ERROR_PATH_LEN = 512
+    MAX_ERROR_SEGMENT_LEN = 128
     OBSERVATION_VALUE_FIELDS = (
         "valueQuantity",
         "valueString",
@@ -222,40 +225,125 @@ class FHIRValidator:
 
         return resources
 
-    def _check_no_empty_primitives(self, obj: Any, path: str) -> None:
+    def _check_no_empty_primitives(self, obj: Union[Dict[str, Any], List[Any]], path: str) -> None:
         """Enforces HL7 FHIR R4 rule ele-1 (no empty strings/arrays/objects) and finite JSON numbers."""
-        if isinstance(obj, str):
-            if not obj.strip():
-                self.errors.append(f"{path} must not be an empty string (FHIR ele-1).")
+        active_ids: Set[int] = set()
+        visited_ids: Set[int] = set()
+        path_parts: List[Tuple[bool, Union[int, str]]] = []
+        frames: List[Tuple[int, bool, Iterator[Tuple[Union[int, str], Any]]]] = []
+        recorded_errors = 0
+        root_prefix = (
+            path
+            if len(path) <= self.MAX_ERROR_SEGMENT_LEN
+            else f"{path[:self.MAX_ERROR_SEGMENT_LEN - 3]}..."
+        )
+
+        def _format_segment(seg_is_list: bool, seg_key: Union[int, str], max_seg: int) -> str:
+            if seg_is_list:
+                return f"[{seg_key}]"
+            key_str = str(seg_key)
+            if len(key_str) > max_seg:
+                key_str = f"{key_str[:max_seg - 3]}..."
+            return f".{key_str}"
+
+        def _format_path(
+            leaf_is_list: Optional[bool] = None,
+            leaf_key: Union[int, str, None] = None,
+        ) -> str:
+            budget = self.MAX_ERROR_PATH_LEN - len(root_prefix)
+            tail_parts: List[str] = []
+            tail_len = 0
+            truncated = False
+            seg_cap = min(self.MAX_ERROR_SEGMENT_LEN, max(16, budget - 4))
+
+            if leaf_is_list is not None and leaf_key is not None:
+                leaf_seg = _format_segment(leaf_is_list, leaf_key, seg_cap)
+                tail_parts.append(leaf_seg)
+                tail_len += len(leaf_seg)
+
+            for idx in range(len(path_parts) - 1, -1, -1):
+                seg_is_list, seg_key = path_parts[idx]
+                seg = _format_segment(seg_is_list, seg_key, seg_cap)
+                ellipsis_reserve = 3 if idx > 0 else 0
+                if tail_len + len(seg) + ellipsis_reserve > budget:
+                    truncated = True
+                    break
+                tail_parts.append(seg)
+                tail_len += len(seg)
+
+            tail = "".join(reversed(tail_parts))
+            return f"{root_prefix}...{tail}" if truncated else f"{root_prefix}{tail}"
+
+        def _record_error(
+            suffix: str,
+            leaf_is_list: Optional[bool] = None,
+            leaf_key: Union[int, str, None] = None,
+        ) -> bool:
+            nonlocal recorded_errors
+            if recorded_errors >= self.MAX_ELE1_ERRORS:
+                self.errors.append(
+                    f"{root_prefix} exceeded maximum ele-1 error limit ({self.MAX_ELE1_ERRORS}); remaining errors omitted."
+                )
+                return True
+            self.errors.append(f"{_format_path(leaf_is_list, leaf_key)} {suffix}")
+            recorded_errors += 1
+            return False
+
+        def _enter(
+            container: Union[Dict[str, Any], List[Any]],
+            edge: Optional[Tuple[bool, Union[int, str]]],
+        ) -> bool:
+            cid = id(container)
+            edge_is_list = edge[0] if edge is not None else None
+            edge_key = edge[1] if edge is not None else None
+            if cid in active_ids:
+                return _record_error("contains a circular reference.", edge_is_list, edge_key)
+            if cid in visited_ids:
+                return False
+            if isinstance(container, list):
+                if not container:
+                    visited_ids.add(cid)
+                    return _record_error("must not be an empty array (FHIR ele-1).", edge_is_list, edge_key)
+                iterator: Iterator[Tuple[Union[int, str], Any]] = enumerate(container)
+                is_list = True
+            else:
+                if not container:
+                    visited_ids.add(cid)
+                    return _record_error("must not be an empty object (FHIR ele-1).", edge_is_list, edge_key)
+                iterator = iter(container.items())
+                is_list = False
+
+            active_ids.add(cid)
+            if edge is not None:
+                path_parts.append(edge)
+            frames.append((cid, is_list, iterator))
+            return False
+
+        if _enter(obj, None):
             return
-        if isinstance(obj, float) and not math.isfinite(obj):
-            self.errors.append(f"{path} must be a finite JSON number, got '{obj}'.")
-            return
-        if isinstance(obj, list):
-            if not obj:
-                self.errors.append(f"{path} must not be an empty array (FHIR ele-1).")
-                return
-            for i, item in enumerate(obj):
-                if (
-                    isinstance(item, (dict, list))
-                    or (isinstance(item, str) and not item.strip())
-                    or (isinstance(item, float) and not math.isfinite(item))
-                ):
-                    self._check_no_empty_primitives(item, f"{path}[{i}]")
-            return
-        if not isinstance(obj, dict):
-            return
-        if not obj:
-            self.errors.append(f"{path} must not be an empty object (FHIR ele-1).")
-            return
-        for key, val in obj.items():
+        while frames:
+            cid, is_list, iterator = frames[-1]
+            try:
+                key, val = next(iterator)
+            except StopIteration:
+                frames.pop()
+                active_ids.remove(cid)
+                visited_ids.add(cid)
+                if path_parts:
+                    path_parts.pop()
+                continue
+
             if isinstance(val, str):
                 if not val.strip():
-                    self.errors.append(f"{path}.{key} must not be an empty string (FHIR ele-1).")
-            elif isinstance(val, float) and not math.isfinite(val):
-                self.errors.append(f"{path}.{key} must be a finite JSON number, got '{val}'.")
+                    if _record_error("must not be an empty string (FHIR ele-1).", is_list, key):
+                        return
+            elif isinstance(val, float):
+                if not math.isfinite(val):
+                    if _record_error(f"must be a finite JSON number, got '{val}'.", is_list, key):
+                        return
             elif isinstance(val, (dict, list)):
-                self._check_no_empty_primitives(val, f"{path}.{key}")
+                if _enter(val, (is_list, key)):
+                    return
 
     def _validate_status_and_coding(self, owner: str, resource: Dict[str, Any], allowed_statuses: AbstractSet[str]) -> None:
         """Checks required status value set and non-empty code.coding array."""

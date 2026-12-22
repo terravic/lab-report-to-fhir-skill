@@ -9,8 +9,15 @@ import re
 
 _T = TypeVar("_T")
 
-# Single-pass replacement table for PDF typographic ligatures, known PUA font glyphs, and punctuation
+# Single-pass replacement table for control chars, BOM, PDF ligatures, known PUA glyphs, and punctuation
 _CHAR_TRANSLATION_TABLE = str.maketrans({
+    **dict.fromkeys(
+        (*range(0x00, 0x09), *range(0x0E, 0x20), 0x7F, *range(0xD800, 0xE000), 0xFEFF, 0xFFFE, 0xFFFF),
+        None,
+    ),
+    '\r': '\n',
+    '\x0b': '\n',
+    '\x0c': '\n',
     '\ufb00': 'ff',
     '\ufb01': 'fi',
     '\ufb02': 'fl',
@@ -35,8 +42,6 @@ _CHAR_TRANSLATION_TABLE = str.maketrans({
 })
 _CID_RE = re.compile(r'\(cid:\d+\)')
 _PUA_RE = re.compile(r'[\ue000-\uf8ff]')
-_CTRL_NL_RE = re.compile(r'[\x0b\x0c]')
-_CTRL_STRIP_RE = re.compile(r'[\x00-\x08\x0e-\x1f\x7f\ufeff]')
 _HORIZ_WS_RE = re.compile(r'[ \t]+')
 _MULTI_NL_RE = re.compile(r'\n{3,}')
 
@@ -49,13 +54,10 @@ def clean_extracted_text(text: str) -> str:
     if not text:
         return ""
 
-    text = text.translate(_CHAR_TRANSLATION_TABLE)
+    text = text.replace('\r\n', '\n').translate(_CHAR_TRANSLATION_TABLE)
     text = text.replace('(cid:127)', '-')
     text = _CID_RE.sub(' ', text)
     text = _PUA_RE.sub(' ', text)
-    text = text.replace('\r\n', '\n').replace('\r', '\n')
-    text = _CTRL_NL_RE.sub('\n', text)
-    text = _CTRL_STRIP_RE.sub('', text)
 
     lines = [_HORIZ_WS_RE.sub(' ', line).strip() for line in text.split('\n')]
     return _MULTI_NL_RE.sub('\n\n', '\n'.join(lines)).strip()
@@ -88,13 +90,18 @@ def _extract_pdf_with_fallback(
         raise RuntimeError(f"Failed to {err_context}: {e}") from e
 
 
+def _flush_page_cache(page: Any) -> None:
+    """Releases per-page pdfplumber layout caches when available (no-op for pypdf pages)."""
+    flush_cache = getattr(page, "flush_cache", None)
+    if flush_cache is not None:
+        flush_cache()
+
+
 def _extract_plumber_text_pages(pdf: Any) -> List[str]:
     pages: List[str] = []
     for page in pdf.pages:
         pages.append(page.extract_text(layout=True) or page.extract_text() or "")
-        flush_cache = getattr(page, "flush_cache", None)
-        if flush_cache is not None:
-            flush_cache()
+        _flush_page_cache(page)
     return pages
 
 
@@ -109,10 +116,7 @@ def _build_structured_pages(pages: Any, *, include_tables: bool) -> List[Dict[st
             "cleaned_text": clean_extracted_text(raw_text),
             "tables": tables,
         })
-        if include_tables:
-            flush_cache = getattr(page, "flush_cache", None)
-            if flush_cache is not None:
-                flush_cache()
+        _flush_page_cache(page)
     return structured
 
 

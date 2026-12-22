@@ -25,8 +25,10 @@ def test_clean_extracted_text_ligatures():
 
 
 def test_clean_extracted_text_strips_bom_and_control_chars():
-    raw = "\ufeffTest:\x00 Multi-Cancer\x0cLine 2\x07"
-    assert clean_extracted_text(raw) == "Test: Multi-Cancer\nLine 2"
+    raw = "\ufeffTest:\x00\ud800\ufffe Multi-Cancer\x0cLine 2\x07\udfff\uffff"
+    cleaned = clean_extracted_text(raw)
+    assert cleaned == "Test: Multi-Cancer\nLine 2"
+    cleaned.encode("utf-8")
 
 
 def test_extract_text_from_pdf():

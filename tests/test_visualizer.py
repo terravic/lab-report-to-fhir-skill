@@ -9,7 +9,13 @@ import subprocess
 import webbrowser
 import pytest
 
-from src.visualizer import generate_html_dashboard, open_in_browser
+from src.visualizer import (
+    DEFAULT_VIEWER_PATH,
+    atomic_output_file,
+    generate_html_dashboard,
+    open_in_browser,
+    sync_default_viewer_mirror,
+)
 from src.parser import parse_lab_report_file
 from src.fhir_builder import convert_parsed_data_to_fhir
 
@@ -185,6 +191,63 @@ def test_open_in_browser_passes_file_uri(tmp_path, monkeypatch):
     assert len(captured) == 1
     assert captured[0].startswith("file://")
     assert "%20%231.html" in captured[0]
+
+
+def test_atomic_output_file_preserves_existing_file_and_cleans_tmp_on_error(tmp_path):
+    dest = tmp_path / "dashboard.html"
+    dest.write_text("original content", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="mid-write boom"):
+        with atomic_output_file(dest) as f:
+            f.write("partial")
+            raise RuntimeError("mid-write boom")
+
+    assert dest.read_text(encoding="utf-8") == "original content"
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_atomic_output_file_binary_mode_and_directory_error(tmp_path):
+    dest = tmp_path / "nested" / "mirror.bin"
+    payload = b"\x00\x01\xffbinary-payload"
+    with atomic_output_file(dest, mode="wb") as f:
+        f.write(payload)
+
+    assert dest.read_bytes() == payload
+    assert list(dest.parent.glob("*.tmp")) == []
+
+    with pytest.raises(IsADirectoryError):
+        with atomic_output_file(tmp_path):
+            pass
+
+
+def test_sync_default_viewer_mirror_updates_default_and_skips_other_paths(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    default_viewer = tmp_path / DEFAULT_VIEWER_PATH
+    default_viewer.parent.mkdir(parents=True, exist_ok=True)
+    default_viewer.write_bytes(b"<html>v1</html>")
+
+    # No-op when skills/lab-report-to-fhir directory does not exist
+    assert sync_default_viewer_mirror(DEFAULT_VIEWER_PATH) is None
+
+    # Creates and atomically updates mirror when targeting default viewer path
+    skills_dir = tmp_path / "skills" / "lab-report-to-fhir"
+    skills_dir.mkdir(parents=True)
+    mirror_path = sync_default_viewer_mirror(DEFAULT_VIEWER_PATH)
+    expected_mirror = Path("skills") / "lab-report-to-fhir" / "ui" / "fhir_viewer.html"
+    assert mirror_path == expected_mirror
+    assert (tmp_path / expected_mirror).read_bytes() == b"<html>v1</html>"
+    assert list((tmp_path / expected_mirror).parent.glob("*.tmp")) == []
+
+    # Non-default path does not touch mirror
+    other_html = tmp_path / "ui" / "custom_report.html"
+    other_html.write_bytes(b"<html>custom</html>")
+    assert sync_default_viewer_mirror(str(other_html)) is None
+    assert (tmp_path / expected_mirror).read_bytes() == b"<html>v1</html>"
+
+    # Subsequent update to default viewer refreshes mirror atomically
+    default_viewer.write_bytes(b"<html>v2</html>")
+    assert sync_default_viewer_mirror(DEFAULT_VIEWER_PATH) == expected_mirror
+    assert (tmp_path / expected_mirror).read_bytes() == b"<html>v2</html>"
 
 
 def test_committed_dashboards_have_icon_only_theme_selector_and_mirror_parity():
@@ -491,6 +554,44 @@ function testUploadRejectionAndPlainTextParser({ ctx, getEl }) {
 function testMultiPatientScoping({ ctx, getEl }) {
   ctx.renderDashboard(allBundles);
   assert.strictEqual(getEl('biomarkers-list').children.length, 6);
+
+  // Two-patient bundle where Report 1 omits Practitioner and Report 2 includes one:
+  // inspectResource('Practitioner') must NOT leak Report 2's practitioner into #json-display
+  ctx.renderDashboard({
+    resourceType: 'Bundle',
+    type: 'collection',
+    entry: [
+      { fullUrl: 'urn:uuid:mp-p1', resource: { resourceType: 'Patient', id: 'mp-p1', name: [{ text: 'First Patient' }] } },
+      {
+        fullUrl: 'urn:uuid:mp-dr1',
+        resource: {
+          resourceType: 'DiagnosticReport',
+          id: 'mp-dr1',
+          status: 'final',
+          code: { text: 'First Panel' },
+          subject: { reference: 'urn:uuid:mp-p1' },
+        },
+      },
+      { fullUrl: 'urn:uuid:mp-p2', resource: { resourceType: 'Patient', id: 'mp-p2', name: [{ text: 'Second Patient' }] } },
+      { fullUrl: 'urn:uuid:mp-prac2', resource: { resourceType: 'Practitioner', id: 'mp-prac2', name: [{ text: 'Dr. Second Report' }] } },
+      {
+        fullUrl: 'urn:uuid:mp-dr2',
+        resource: {
+          resourceType: 'DiagnosticReport',
+          id: 'mp-dr2',
+          status: 'final',
+          code: { text: 'Second Panel' },
+          subject: { reference: 'urn:uuid:mp-p2' },
+          performer: [{ reference: 'urn:uuid:mp-prac2' }],
+        },
+      },
+    ],
+  });
+  assert.ok(getEl('json-display').innerHTML.includes('mp-dr1'));
+  ctx.inspectResource('Practitioner');
+  assert.ok(!getEl('json-display').innerHTML.includes('Dr. Second Report'), 'inspectResource must not leak another patient Practitioner');
+  assert.ok(!getEl('json-display').innerHTML.includes('mp-prac2'), 'inspectResource must not leak another patient resource id');
+  assert.ok(getEl('json-display').innerHTML.includes('mp-dr1'), 'Inspector must remain on active report when Practitioner is absent');
 }
 
 function testAbnormalInterpLabelsAndMalformedEntries({ ctx, getEl }) {
@@ -624,6 +725,14 @@ function testP1P2ClinicalGaugeBannerInspectorAndUploadFixes({ ctx, getEl }) {
   ctx.handleUploadedPayload('{"resourceType":"Bundle","entry":"bad"}', 'bad_bundle.json', true);
   assert.ok(getEl('status-toast').textContent.includes('Error parsing uploaded JSON'));
   assert.strictEqual(vm.runInContext('ACTIVE_BUNDLE', ctx), prevBundle);
+
+  // 4. Overflowing High/Low IEEE-754 gauge values and NaN stay in danger zones, never green normal zone (40%)
+  const highOverflow = ctx.computeGaugeTrack(1e308, null, 0.1, 'H');
+  assert.strictEqual(highOverflow.pct, 95, 'Overflowing High value must clamp to red high danger zone (95%)');
+  const lowOverflow = ctx.computeGaugeTrack(-1e308, 0.1, null, 'L');
+  assert.strictEqual(lowOverflow.pct, 5, 'Overflowing Low value must clamp to red low danger zone (5%)');
+  assert.strictEqual(ctx.computeGaugeTrack(NaN, null, 0.1, 'H').pct, 85, 'NaN High value must fall back to high danger zone (85%)');
+  assert.strictEqual(ctx.computeGaugeTrack(NaN, 0.1, null, 'L').pct, 15, 'NaN Low value must fall back to low danger zone (15%)');
 }
 
 const mainEnv = testStorageFallbackAndInitialRender();

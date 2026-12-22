@@ -1091,8 +1091,6 @@
     let currentSelectedResource = null;
     let activeCategoryFilter = 'all';
     let toastTimerId = null;
-    let copyTimerId = null;
-    let downloadTimerId = null;
     let activeTabEl = null;
     let bundleTabEl = null;
     let activeCardEl = null;
@@ -1100,6 +1098,7 @@
     let activeResourceByType = new Map();
     let renderedBiomarkerIndex = [];
     const highlightedJsonCache = new WeakMap();
+    const buttonFeedbackTimers = new WeakMap();
 
     const INTERP_DISPLAY_MAP = {
       A: 'Abnormal',
@@ -1127,6 +1126,25 @@
       DiagnosticReport: 'diagnostic-banner',
     };
     const HTML_ESCAPE_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    const FHIR_SYSTEMS = {
+      LOINC: 'http://loinc.org',
+      INTERPRETATION: 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation',
+      MRN: 'http://example.org/fhir/sid/mrn',
+      SPECIMEN_ID: 'http://example.org/fhir/sid/specimen-id',
+      US_NPI: 'http://hl7.org/fhir/sid/us-npi',
+      CLIA: 'urn:oid:2.16.840.1.113883.4.7',
+      CAP: 'urn:oid:2.16.840.1.113883.4.3.38',
+    };
+    const PLAIN_TEXT_GENDER_MAP = new Map([
+      ['f', 'female'],
+      ['female', 'female'],
+      ['m', 'male'],
+      ['male', 'male'],
+      ['other', 'other'],
+      ['non-binary', 'other'],
+    ]);
+    const HIGH_RISK_TRACK_GRADIENT = 'linear-gradient(to right, #86efac 0%, #86efac 65%, #fca5a5 65%, #fca5a5 100%)';
+    const LOW_RISK_TRACK_GRADIENT = 'linear-gradient(to right, #fca5a5 0%, #fca5a5 35%, #86efac 35%, #86efac 100%)';
     const PANEL_CLASSIFICATION_RULES = [
       { pattern: /prostate|phi|psa/i, title: 'Prostate Health Index and Early Cancer Biomarker Panel', loinc: '72305-6' },
       { pattern: /colorectal|liquid biopsy|ctdna|sept9/i, title: 'Liquid Biopsy Colorectal ctDNA Early Screening Report', loinc: '94078-3' },
@@ -1256,13 +1274,13 @@
       const highlighted = escaped.replace(
         /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
         function (match) {
-          const ch = match.charCodeAt(0);
+          const first = match[0];
           let cls = 'json-number';
-          if (ch === 34) {
-            cls = match.charCodeAt(match.length - 1) === 58 ? 'json-key' : 'json-string';
-          } else if (ch === 116 || ch === 102) {
+          if (first === '"') {
+            cls = match[match.length - 1] === ':' ? 'json-key' : 'json-string';
+          } else if (first === 't' || first === 'f') {
             cls = 'json-boolean';
-          } else if (ch === 110) {
+          } else if (first === 'n') {
             cls = 'json-null';
           }
           return '<span class="' + cls + '">' + match + '</span>';
@@ -1328,10 +1346,7 @@
       const dob = dobMatch ? normalizeDateJs(dobMatch[1]) : '';
       const sexMatch = rawText.match(/(?:Sex|Gender):\s*([A-Za-z\-]+)/i);
       const sexRaw = sexMatch ? sexMatch[1].toLowerCase().trim() : '';
-      const gender = (sexRaw === 'f' || sexRaw === 'female') ? 'female'
-        : (sexRaw === 'm' || sexRaw === 'male') ? 'male'
-        : (sexRaw === 'other' || sexRaw === 'non-binary') ? 'other'
-        : 'unknown';
+      const gender = PLAIN_TEXT_GENDER_MAP.get(sexRaw) || 'unknown';
       const idMatch = rawText.match(/(?:Patient ID|MRN|Subject ID):\s*([A-Za-z0-9\-]+)/i);
       const mrn = idMatch ? idMatch[1].trim() : `MRN-${Math.floor(100000 + Math.random() * 900000)}`;
       return { name, dob, gender, mrn };
@@ -1363,13 +1378,13 @@
           resourceType: 'Observation',
           id: genUuid(),
           status: 'final',
-          code: { coding: [{ system: 'http://loinc.org', code: '94076-7', display: 'Cancer signal methylation analysis in cell-free DNA' }], text: 'Cancer Signal Status' },
+          code: { coding: [{ system: FHIR_SYSTEMS.LOINC, code: '94076-7', display: 'Cancer signal methylation analysis in cell-free DNA' }], text: 'Cancer Signal Status' },
           subject: uuidRef(patientId),
           effectiveDateTime: effectiveDate,
           valueString: hasCancerSignalDetected ? 'Cancer Signal Detected' : 'Cancer Signal Not Detected',
           interpretation: [{
             coding: [{
-              system: 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation',
+              system: FHIR_SYSTEMS.INTERPRETATION,
               code: hasCancerSignalDetected ? 'A' : 'N',
               display: hasCancerSignalDetected ? 'Abnormal' : 'Normal',
             }],
@@ -1387,7 +1402,7 @@
           resourceType: 'Observation',
           id: genUuid(),
           status: 'final',
-          code: { coding: [{ system: 'http://loinc.org', code: '94077-5', display: `Predicted cancer signal origin ${origNum}` }], text: `Predicted Cancer Signal Origin ${origNum}` },
+          code: { coding: [{ system: FHIR_SYSTEMS.LOINC, code: '94077-5', display: `Predicted cancer signal origin ${origNum}` }], text: `Predicted Cancer Signal Origin ${origNum}` },
           subject: uuidRef(patientId),
           effectiveDateTime: effectiveDate,
           valueString: `${tissue} (${freq})`,
@@ -1395,23 +1410,13 @@
             { code: { text: 'Tissue' }, valueString: tissue },
             { code: { text: 'Accuracy Frequency' }, valueString: freq },
           ],
-          interpretation: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation', code: 'A', display: 'Abnormal' }] }],
+          interpretation: [{ coding: [{ system: FHIR_SYSTEMS.INTERPRETATION, code: 'A', display: 'Abnormal' }] }],
         });
       }
       return observations;
     }
 
-    // Client-side Heuristic Plain-Text Lab Parser to FHIR R4 Bundle
-    function parseTextToFhirBundle(rawText) {
-      rawText = String(rawText == null ? '' : rawText).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-      const patientId = genUuid();
-      const orgId = genUuid();
-      const specimenId = genUuid();
-      const reportId = genUuid();
-
-      const pat = extractPlainTextPatient(rawText);
-      const spec = extractPlainTextSpecimen(rawText);
-
+    function extractPlainTextMetadata(rawText) {
       // Only include Practitioner if found; do not fabricate missing governance identifiers
       const provMatch = rawText.match(/Provider:\s*([^\n:]+?)(?=\s*,?\s*(?:Specimen ID|Facility|NPI|Location|DOB|Collection)\b|$|\n)/i);
       const provName = (provMatch?.[1] && !provMatch[1].toLowerCase().includes('information'))
@@ -1436,50 +1441,80 @@
 
       // Specific organ/assay panels matched before generic early detection
       const panelRule = PANEL_CLASSIFICATION_RULES.find(r => r.pattern.test(rawText));
-      const panelTitle = panelRule ? panelRule.title : 'Laboratory Diagnostic Panel';
-      const panelLoinc = panelRule ? panelRule.loinc : '11502-2';
+      return {
+        provName,
+        provNpi,
+        facName,
+        cliaId,
+        capNum,
+        conclusion,
+        panelTitle: panelRule ? panelRule.title : 'Laboratory Diagnostic Panel',
+        panelLoinc: panelRule ? panelRule.loinc : '11502-2',
+      };
+    }
+
+    function buildPlainTextPatientResource(pat, patientId) {
+      const resource = {
+        resourceType: 'Patient',
+        id: patientId,
+        name: [{ use: 'official', text: pat.name }],
+        gender: pat.gender,
+        identifier: [{ system: FHIR_SYSTEMS.MRN, value: pat.mrn }],
+      };
+      if (pat.dob) resource.birthDate = pat.dob;
+      return resource;
+    }
+
+    function buildPlainTextOrganizationResource(meta, orgId) {
+      const resource = { resourceType: 'Organization', id: orgId, name: meta.facName };
+      const identifiers = [];
+      if (meta.cliaId) identifiers.push({ system: FHIR_SYSTEMS.CLIA, value: meta.cliaId });
+      if (meta.capNum) identifiers.push({ system: FHIR_SYSTEMS.CAP, value: meta.capNum });
+      if (identifiers.length > 0) resource.identifier = identifiers;
+      return resource;
+    }
+
+    function buildPlainTextSpecimenResource(spec, specimenId, patientId) {
+      const resource = {
+        resourceType: 'Specimen',
+        id: specimenId,
+        type: { text: spec.specType },
+        identifier: [{ system: FHIR_SYSTEMS.SPECIMEN_ID, value: spec.specId }],
+        subject: uuidRef(patientId),
+      };
+      if (spec.collDate) resource.collection = { collectedDateTime: spec.collDate };
+      if (spec.recDate) resource.receivedTime = spec.recDate;
+      if (spec.specTube) resource.container = [{ type: { text: spec.specTube } }];
+      return resource;
+    }
+
+    // Client-side Heuristic Plain-Text Lab Parser to FHIR R4 Bundle
+    function parseTextToFhirBundle(rawText) {
+      rawText = String(rawText == null ? '' : rawText).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+      const patientId = genUuid();
+      const orgId = genUuid();
+      const specimenId = genUuid();
+      const reportId = genUuid();
+
+      const pat = extractPlainTextPatient(rawText);
+      const spec = extractPlainTextSpecimen(rawText);
+      const meta = extractPlainTextMetadata(rawText);
 
       const todayIso = new Date().toISOString().split('T')[0];
       const effectiveDate = spec.collDate || spec.repDate || todayIso;
       const issuedInstant = spec.repDate ? `${spec.repDate}T00:00:00Z` : new Date().toISOString();
       const observations = extractPlainTextObservations(rawText, patientId, effectiveDate);
 
-      const patientResource = {
-        resourceType: 'Patient',
-        id: patientId,
-        name: [{ use: 'official', text: pat.name }],
-        gender: pat.gender,
-        identifier: [{ system: 'http://example.org/fhir/sid/mrn', value: pat.mrn }],
-      };
-      if (pat.dob) patientResource.birthDate = pat.dob;
-
-      const orgResource = { resourceType: 'Organization', id: orgId, name: facName };
-      const orgIdentifiers = [];
-      if (cliaId) orgIdentifiers.push({ system: 'urn:oid:2.16.840.1.113883.4.7', value: cliaId });
-      if (capNum) orgIdentifiers.push({ system: 'urn:oid:2.16.840.1.113883.4.3.38', value: capNum });
-      if (orgIdentifiers.length > 0) orgResource.identifier = orgIdentifiers;
-
-      const specimenResource = {
-        resourceType: 'Specimen',
-        id: specimenId,
-        type: { text: spec.specType },
-        identifier: [{ system: 'http://example.org/fhir/sid/specimen-id', value: spec.specId }],
-        subject: uuidRef(patientId),
-      };
-      if (spec.collDate) specimenResource.collection = { collectedDateTime: spec.collDate };
-      if (spec.recDate) specimenResource.receivedTime = spec.recDate;
-      if (spec.specTube) specimenResource.container = [{ type: { text: spec.specTube } }];
-
       const performers = [uuidRef(orgId)];
-      const resources = [patientResource];
-      if (provName || provNpi) {
+      const resources = [buildPlainTextPatientResource(pat, patientId)];
+      if (meta.provName || meta.provNpi) {
         const practitionerId = genUuid();
         const practRes = {
           resourceType: 'Practitioner',
           id: practitionerId,
-          name: [{ use: 'official', text: provName || 'Ordering Physician' }],
+          name: [{ use: 'official', text: meta.provName || 'Ordering Physician' }],
         };
-        if (provNpi) practRes.identifier = [{ system: 'http://hl7.org/fhir/sid/us-npi', value: provNpi }];
+        if (meta.provNpi) practRes.identifier = [{ system: FHIR_SYSTEMS.US_NPI, value: meta.provNpi }];
         resources.push(practRes);
         performers.unshift(uuidRef(practitionerId));
       }
@@ -1488,18 +1523,23 @@
         resourceType: 'DiagnosticReport',
         id: reportId,
         status: 'final',
-        code: { coding: [{ system: 'http://loinc.org', code: panelLoinc, display: panelTitle }], text: panelTitle },
+        code: { coding: [{ system: FHIR_SYSTEMS.LOINC, code: meta.panelLoinc, display: meta.panelTitle }], text: meta.panelTitle },
         subject: uuidRef(patientId),
         effectiveDateTime: effectiveDate,
         issued: issuedInstant,
         performer: performers,
         specimen: [uuidRef(specimenId)],
-        conclusion,
+        conclusion: meta.conclusion,
       };
       if (observations.length > 0) {
         reportResource.result = observations.map(obs => uuidRef(obs.id));
       }
-      resources.push(orgResource, specimenResource, ...observations, reportResource);
+      resources.push(
+        buildPlainTextOrganizationResource(meta, orgId),
+        buildPlainTextSpecimenResource(spec, specimenId, patientId),
+        ...observations,
+        reportResource,
+      );
 
       return {
         resourceType: 'Bundle',
@@ -1739,26 +1779,25 @@
     }
 
     function computeGaugeTrack(numVal, low, high, interpUpper) {
-      const defaultGradient = 'linear-gradient(to right, #86efac 0%, #86efac 65%, #fca5a5 65%, #fca5a5 100%)';
-      const clampPct = (val) => (Number.isFinite(val) ? val : 40);
+      const clampPct = (val, min, max, fallback = 40) => {
+        const clamped = Math.min(max, Math.max(min, val));
+        return Number.isFinite(clamped) ? clamped : fallback;
+      };
       if (interpUpper === 'H' || interpUpper === 'HH' || (high !== null && numVal > high)) {
-        const pct = (high !== null && high > 0) ? Math.min(95, Math.max(72, 70 + ((numVal - high) / high) * 25)) : 85;
-        return { pct: clampPct(pct), trackGradient: defaultGradient };
+        const pct = (high !== null && high > 0) ? clampPct(70 + ((numVal - high) / high) * 25, 72, 95, 85) : 85;
+        return { pct, trackGradient: HIGH_RISK_TRACK_GRADIENT };
       }
       if (LOW_CODES.has(interpUpper) || (low !== null && numVal < low)) {
-        const pct = (low !== null && low > 0) ? Math.max(5, Math.min(30, 30 - ((low - numVal) / low) * 20)) : 15;
-        return {
-          pct: clampPct(pct),
-          trackGradient: 'linear-gradient(to right, #fca5a5 0%, #fca5a5 35%, #86efac 35%, #86efac 100%)',
-        };
+        const pct = (low !== null && low > 0) ? clampPct(30 - ((low - numVal) / low) * 20, 5, 30, 15) : 15;
+        return { pct, trackGradient: LOW_RISK_TRACK_GRADIENT };
       }
       if (low !== null && high !== null && high > low) {
-        return { pct: clampPct(Math.max(10, Math.min(60, 10 + ((numVal - low) / (high - low)) * 50))), trackGradient: defaultGradient };
+        return { pct: clampPct(10 + ((numVal - low) / (high - low)) * 50, 10, 60), trackGradient: HIGH_RISK_TRACK_GRADIENT };
       }
       if (high !== null && high > 0) {
-        return { pct: clampPct(Math.max(10, Math.min(55, (numVal / high) * 50))), trackGradient: defaultGradient };
+        return { pct: clampPct((numVal / high) * 50, 10, 55), trackGradient: HIGH_RISK_TRACK_GRADIENT };
       }
-      return { pct: 40, trackGradient: defaultGradient };
+      return { pct: 40, trackGradient: HIGH_RISK_TRACK_GRADIENT };
     }
 
     function buildRangeGaugeHtml(numVal, rr, unit, interpUpper) {
@@ -1811,33 +1850,32 @@
       return '';
     }
 
-    function buildBiomarkerRow(obs, idx) {
-      const obsName = obs.code?.text || obs.code?.coding?.[0]?.display || `Observation ${idx + 1}`;
-      const loincCode = obs.code?.coding?.[0]?.code || 'Local';
-
-      let displayVal = 'N/A';
-      let unit = '';
-      let numVal = null;
+    function extractObservationValue(obs) {
       if (typeof obs.valueQuantity?.value === 'number' && Number.isFinite(obs.valueQuantity.value)) {
-        numVal = obs.valueQuantity.value;
-        displayVal = String(obs.valueQuantity.value);
-        unit = obs.valueQuantity.unit || '';
-      } else if (typeof obs.valueInteger === 'number' && Number.isFinite(obs.valueInteger)) {
-        numVal = obs.valueInteger;
-        displayVal = String(obs.valueInteger);
-      } else if (typeof obs.valueBoolean === 'boolean') {
-        displayVal = obs.valueBoolean ? 'True' : 'False';
-      } else if (obs.valueCodeableConcept && typeof obs.valueCodeableConcept === 'object') {
-        displayVal = String(
+        return { displayVal: String(obs.valueQuantity.value), unit: obs.valueQuantity.unit || '', numVal: obs.valueQuantity.value };
+      }
+      if (typeof obs.valueInteger === 'number' && Number.isFinite(obs.valueInteger)) {
+        return { displayVal: String(obs.valueInteger), unit: '', numVal: obs.valueInteger };
+      }
+      if (typeof obs.valueBoolean === 'boolean') {
+        return { displayVal: obs.valueBoolean ? 'True' : 'False', unit: '', numVal: null };
+      }
+      if (obs.valueCodeableConcept && typeof obs.valueCodeableConcept === 'object') {
+        const displayVal = String(
           obs.valueCodeableConcept.text
           || obs.valueCodeableConcept.coding?.[0]?.display
           || obs.valueCodeableConcept.coding?.[0]?.code
           || 'N/A'
         );
-      } else if (obs.valueString) {
-        displayVal = String(obs.valueString);
+        return { displayVal, unit: '', numVal: null };
       }
+      if (obs.valueString) {
+        return { displayVal: String(obs.valueString), unit: '', numVal: null };
+      }
+      return { displayVal: 'N/A', unit: '', numVal: null };
+    }
 
+    function classifyObservation(obs, obsName, displayVal, numVal) {
       const interpUpper = getObsInterpCode(obs, 'N');
       const interpText = obs.interpretation?.[0]?.text
         || obs.interpretation?.[0]?.coding?.[0]?.display
@@ -1848,9 +1886,31 @@
       const isFlagAbnormal = ABNORMAL_HIGH_CODES.has(interpUpper)
         || (!hasNegatedInterpText && (interpTextLower.includes('abnormal') || interpTextLower.includes('pathogenic')));
       const isFlagLow = LOW_CODES.has(interpUpper);
-      const isFlagged = isFlagAbnormal || isFlagLow;
-      const isQuant = numVal !== null;
-      const isGenomic = /brca|kras|braf|tp53|palb2|chek2|cdh1|sept9|variant|mutation|gene/i.test(obsName) || /c\.|p\.|vaf|pathogenic/i.test(displayVal);
+      return {
+        interpUpper,
+        interpText,
+        isFlagAbnormal,
+        isFlagLow,
+        isFlagged: isFlagAbnormal || isFlagLow,
+        isQuant: numVal !== null,
+        isGenomic: /brca|kras|braf|tp53|palb2|chek2|cdh1|sept9|variant|mutation|gene/i.test(obsName)
+          || /c\.|p\.|vaf|pathogenic/i.test(displayVal),
+      };
+    }
+
+    function buildBiomarkerRow(obs, idx) {
+      const obsName = obs.code?.text || obs.code?.coding?.[0]?.display || `Observation ${idx + 1}`;
+      const loincCode = obs.code?.coding?.[0]?.code || 'Local';
+      const { displayVal, unit, numVal } = extractObservationValue(obs);
+      const {
+        interpUpper,
+        interpText,
+        isFlagAbnormal,
+        isFlagLow,
+        isFlagged,
+        isQuant,
+        isGenomic,
+      } = classifyObservation(obs, obsName, displayVal, numVal);
       const searchText = `${obsName} ${loincCode} ${displayVal} ${interpText}`.toLowerCase();
 
       const row = document.createElement('div');
@@ -1862,12 +1922,7 @@
       row.setAttribute('data-is-quant', isQuant ? 'true' : 'false');
       row.setAttribute('data-is-genomic', isGenomic ? 'true' : 'false');
       row.onclick = () => inspectResourceObject(obs);
-      row.onkeydown = (ev) => {
-        if (ev.key === 'Enter' || ev.key === ' ') {
-          ev.preventDefault();
-          inspectResourceObject(obs);
-        }
-      };
+      row.onkeydown = (ev) => activateOnKeydown(ev, () => inspectResourceObject(obs));
 
       const specializedHtml = buildSpecializedObservationHtml(obs, obsName, displayVal, numVal, unit, interpUpper);
       row.innerHTML = `
@@ -2017,16 +2072,19 @@
     }
 
     function inspectResource(type) {
-      const resource = activeResourceByType.get(type)
-        || ACTIVE_BUNDLE?.entry?.find(e => e?.resource?.resourceType === type)?.resource;
+      const resource = activeResourceByType.get(type);
       if (resource) inspectResourceObject(resource);
     }
 
-    function handleCardKeydown(event, resourceType) {
+    function activateOnKeydown(event, action) {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        inspectResource(resourceType);
+        action();
       }
+    }
+
+    function handleCardKeydown(event, resourceType) {
+      activateOnKeydown(event, () => inspectResource(resourceType));
     }
 
     function inspectResourceObject(resource) {
@@ -2094,31 +2152,32 @@
       document.body.removeChild(textArea);
     }
 
+    function flashButtonFeedback(btn, tempLabel, resetLabel, bgColor = '') {
+      if (!btn) return;
+      const prevTimer = buttonFeedbackTimers.get(btn);
+      if (prevTimer && typeof clearTimeout === 'function') clearTimeout(prevTimer);
+      btn.textContent = tempLabel;
+      if (bgColor) btn.style.backgroundColor = bgColor;
+      const timerId = setTimeout(() => {
+        btn.textContent = resetLabel;
+        if (bgColor) btn.style.backgroundColor = '';
+        buttonFeedbackTimers.delete(btn);
+      }, 2000);
+      buttonFeedbackTimers.set(btn, timerId);
+    }
+
     function copyActiveJson() {
       const targetObj = currentSelectedResource || ACTIVE_BUNDLE;
       if (!targetObj) return;
       const str = JSON.stringify(targetObj, null, 2);
-      const copyBtn = document.getElementById('btn-copy-json');
-
-      function showSuccess() {
-        if (copyBtn) {
-          if (copyTimerId && typeof clearTimeout === 'function') clearTimeout(copyTimerId);
-          copyBtn.textContent = 'Copied!';
-          copyBtn.style.backgroundColor = '#16a34a';
-          copyTimerId = setTimeout(() => {
-            copyBtn.textContent = 'Copy JSON';
-            copyBtn.style.backgroundColor = '';
-            copyTimerId = null;
-          }, 2000);
-        }
-      }
+      const onCopied = () => flashButtonFeedback(document.getElementById('btn-copy-json'), 'Copied!', 'Copy JSON', '#16a34a');
 
       if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(str).then(showSuccess).catch(() => {
-          fallbackCopyText(str, showSuccess);
+        navigator.clipboard.writeText(str).then(onCopied).catch(() => {
+          fallbackCopyText(str, onCopied);
         });
       } else {
-        fallbackCopyText(str, showSuccess);
+        fallbackCopyText(str, onCopied);
       }
     }
 
@@ -2126,7 +2185,6 @@
       const targetObj = ACTIVE_BUNDLE;
       if (!targetObj) return;
       const jsonStr = JSON.stringify(targetObj, null, 2);
-      const dlBtn = document.getElementById('btn-download-json');
       const safeStem = (targetObj.id ? String(targetObj.id).replace(/[^A-Za-z0-9._-]/g, '_') : '') || 'fhir_bundle';
       const filename = `${safeStem}.json`;
 
@@ -2145,14 +2203,7 @@
           window.URL.revokeObjectURL(url);
         }, 150);
 
-        if (dlBtn) {
-          if (downloadTimerId && typeof clearTimeout === 'function') clearTimeout(downloadTimerId);
-          dlBtn.textContent = 'Downloaded!';
-          downloadTimerId = setTimeout(() => {
-            dlBtn.textContent = 'Download JSON';
-            downloadTimerId = null;
-          }, 2000);
-        }
+        flashButtonFeedback(document.getElementById('btn-download-json'), 'Downloaded!', 'Download JSON');
       } catch (e) {
         console.error('Blob download failed, fallback to data URI', e);
         const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(jsonStr);

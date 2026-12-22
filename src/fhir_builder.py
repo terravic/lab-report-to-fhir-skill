@@ -29,7 +29,21 @@ CAP_OID = "urn:oid:2.16.840.1.113883.4.3.38"
 
 _ISO_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _LOINC_CODE_RE = re.compile(r'^\d+-\d$')
-_XML_ILLEGAL_CTRL_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+_XML_ILLEGAL_CTRL_TABLE = str.maketrans(
+    dict.fromkeys(
+        (
+            *range(0x00, 0x09),
+            0x0B,
+            0x0C,
+            *range(0x0E, 0x20),
+            0x7F,
+            *range(0xD800, 0xE000),
+            0xFFFE,
+            0xFFFF,
+        ),
+        None,
+    )
+)
 _NUM_PAT = r'(\d+(?:,\d{3})*(?:\.\d+)?)(?!\.\d)'
 _NUM_RE = re.compile(_NUM_PAT)
 _RANGE_RE = re.compile(rf'{_NUM_PAT}\s*-\s*{_NUM_PAT}')
@@ -75,13 +89,13 @@ def get_current_iso_timestamp() -> str:
 
 
 def _clean_str(val: Any) -> str:
-    """Coerces optional values to stripped strings (returning '' for None)."""
-    return str(val).strip() if val is not None else ""
+    """Coerces optional values to sanitized, stripped strings (returning '' for None)."""
+    return str(val).translate(_XML_ILLEGAL_CTRL_TABLE).strip() if val is not None else ""
 
 
 def _narrative(inner_html: str) -> Dict[str, str]:
-    """Wraps XHTML content in a standard FHIR Narrative object, stripping XML-illegal control chars."""
-    sanitized = _XML_ILLEGAL_CTRL_RE.sub("", inner_html)
+    """Wraps XHTML content in a standard FHIR Narrative object, stripping XML 1.0 illegal characters."""
+    sanitized = inner_html.translate(_XML_ILLEGAL_CTRL_TABLE)
     return {
         "status": "generated",
         "div": f'<div xmlns="http://www.w3.org/1999/xhtml">{sanitized}</div>',
@@ -137,7 +151,7 @@ def _build_reference_range(raw_range: Any, unit_str: str) -> Optional[List[Dict[
     """Builds a FHIR referenceRange entry with parsed numeric low/high bounds when present."""
     if not raw_range:
         return None
-    ref_text = str(raw_range).strip()
+    ref_text = _clean_str(raw_range)
     if not ref_text:
         return None
 
@@ -168,10 +182,11 @@ def _build_observation_components(comp_data: Any) -> List[Dict[str, Any]]:
         return []
     components: List[Dict[str, Any]] = []
     for comp_k, comp_v in comp_data.items():
-        comp_str = str(comp_v).strip() if comp_v is not None else ""
-        if comp_str:
+        comp_label = _clean_str(comp_k).replace('_', ' ').title()
+        comp_str = _clean_str(comp_v)
+        if comp_label and comp_str:
             components.append({
-                "code": {"text": comp_k.replace('_', ' ').title()},
+                "code": {"text": comp_label},
                 "valueString": comp_str,
             })
     return components
@@ -231,7 +246,7 @@ def _build_observation_value(val: Any, val_type: str, unit_str: str) -> Tuple[st
         if unit_str:
             value_quantity.update({"unit": unit_str, "system": UCUM_SYSTEM, "code": unit_str})
         return "valueQuantity", value_quantity
-    val_str = str(val).strip() if val is not None else ""
+    val_str = _clean_str(val)
     return "valueString", val_str or "N/A"
 
 

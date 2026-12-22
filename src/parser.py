@@ -7,7 +7,7 @@ test observations, reference ranges, and clinical interpretations from extracted
 from datetime import date
 import math
 import re
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 from src.extractor import clean_extracted_text, extract_structured_pages
 from src.fhir_builder import LOCAL_CODE_SYSTEM, LOINC_SYSTEM
@@ -517,30 +517,38 @@ class LabReportParser:
         if isinstance(input_data, str):
             self.raw_text = clean_extracted_text(input_data)
         else:
-            page_texts = [
-                p["cleaned_text"] if isinstance(p.get("cleaned_text"), str) else clean_extracted_text(p.get("raw_text", ""))
-                for p in input_data
-            ]
-            self.raw_text = "\n\n--- PAGE BREAK ---\n\n".join(page_texts)
-            for p in input_data:
-                if not isinstance(p, dict):
-                    continue
-                for table in p.get("tables") or []:
-                    if not table:
-                        continue
-                    cleaned_table = [
-                        [clean_extracted_text(str(cell) if cell is not None else '') for cell in row]
-                        for row in table
-                        if row
-                    ]
-                    if not cleaned_table:
-                        continue
-                    self.extracted_tables.append(cleaned_table)
-                    for row in cleaned_table:
-                        # All metadata table patterns require a ':' label delimiter; skip non-KV data cells
-                        self._kv_table_cells.extend(cell for cell in row if ':' in cell)
+            self.raw_text = self._load_structured_pages(input_data)
 
         self.lines = [line.strip() for line in self.raw_text.split("\n") if line.strip()]
+
+    @staticmethod
+    def _clean_table(table: Any) -> List[List[str]]:
+        if not table:
+            return []
+        return [
+            [clean_extracted_text(str(cell) if cell is not None else "") for cell in row]
+            for row in table
+            if row
+        ]
+
+    def _load_structured_pages(self, pages: Iterable[Any]) -> str:
+        """Ingests structured page dicts in a single pass, collecting text and cleaned tables."""
+        page_texts: List[str] = []
+        for page in pages:
+            if not isinstance(page, dict):
+                continue
+            cleaned = page.get("cleaned_text")
+            page_texts.append(
+                cleaned if isinstance(cleaned, str) else clean_extracted_text(page.get("raw_text", ""))
+            )
+            for table in page.get("tables") or ():
+                cleaned_table = self._clean_table(table)
+                if not cleaned_table:
+                    continue
+                self.extracted_tables.append(cleaned_table)
+                # All metadata table patterns require a ':' label delimiter; skip non-KV data cells
+                self._kv_table_cells.extend(cell for row in cleaned_table for cell in row if ":" in cell)
+        return "\n\n--- PAGE BREAK ---\n\n".join(page_texts)
 
     def parse(self) -> Dict[str, Any]:
         """
@@ -573,16 +581,17 @@ class LabReportParser:
                 return line_clean
         return "Laboratory Diagnostic Report"
 
-    def _extract_from_tables(
-        self,
+    @staticmethod
+    def _search_first(
+        texts: Iterable[str],
         pattern: re.Pattern,
         *,
         rstrip_chars: str = "",
         reject_prefixes: Tuple[str, ...] = (),
     ) -> Optional[str]:
-        """Finds matching text across extracted key-value table cells."""
-        for cell in self._kv_table_cells:
-            m = pattern.search(cell)
+        """Returns the first cleaned regex group(1) match across `texts` that passes prefix filters."""
+        for text in texts:
+            m = pattern.search(text)
             if not m:
                 continue
             cand = m.group(1).strip()
@@ -593,6 +602,21 @@ class LabReportParser:
             return cand
         return None
 
+    def _extract_from_tables(
+        self,
+        pattern: re.Pattern,
+        *,
+        rstrip_chars: str = "",
+        reject_prefixes: Tuple[str, ...] = (),
+    ) -> Optional[str]:
+        """Finds matching text across extracted key-value table cells."""
+        return self._search_first(
+            self._kv_table_cells,
+            pattern,
+            rstrip_chars=rstrip_chars,
+            reject_prefixes=reject_prefixes,
+        )
+
     def _search_text(
         self,
         pattern: re.Pattern,
@@ -600,15 +624,12 @@ class LabReportParser:
         rstrip_chars: str = "",
         reject_prefixes: Tuple[str, ...] = (),
     ) -> Optional[str]:
-        m = pattern.search(self.raw_text)
-        if not m:
-            return None
-        cand = m.group(1).strip()
-        if rstrip_chars:
-            cand = cand.rstrip(rstrip_chars)
-        if not cand or (reject_prefixes and cand.lower().startswith(reject_prefixes)):
-            return None
-        return cand
+        return self._search_first(
+            (self.raw_text,),
+            pattern,
+            rstrip_chars=rstrip_chars,
+            reject_prefixes=reject_prefixes,
+        )
 
     def _extract_field(
         self,
@@ -644,32 +665,31 @@ class LabReportParser:
         sex_text = self._search_text(_SEX_RE) or self._search_text(_TXT_DEMO_GENDER_RE)
         return normalize_gender(sex_text) if sex_text else "unknown"
 
-    def _extract_patient_info(self, reference_date_str: Optional[str] = None) -> Dict[str, Any]:
-        """Extracts patient demographics."""
-        name = self._extract_field(
-            _TBL_PATIENT_NAME_RE,
-            _TXT_PATIENT_NAME_RE,
-            rstrip_chars=", ",
-            reject_prefixes=("demographics", "information"),
-        )
-        dob: Optional[str] = None
-        age: Optional[int] = None
+    def _extract_dob_and_age(self, reference_date_str: Optional[str]) -> Tuple[Optional[str], Optional[int]]:
+        """Extracts patient DOB and age, preferring structured table cells before raw text fallback."""
         raw_dob = self._extract_from_tables(_TBL_DOB_RE)
-        if raw_dob:
-            dob, age = _parse_dob_and_age(raw_dob)
+        dob, age = _parse_dob_and_age(raw_dob) if raw_dob else (None, None)
         if not dob:
             fallback_dob = self._search_text(_TXT_DOB_RE, rstrip_chars=", ")
             if fallback_dob:
                 fb_dob, fb_age = _parse_dob_and_age(fallback_dob)
-                if fb_dob:
-                    dob = fb_dob
-                if age is None and fb_age is not None:
+                dob = fb_dob or dob
+                if age is None:
                     age = fb_age
         if age is None and dob:
             age = _compute_age(dob, reference_date_str)
+        return dob, age
 
+    def _extract_patient_info(self, reference_date_str: Optional[str] = None) -> Dict[str, Any]:
+        """Extracts patient demographics."""
+        dob, age = self._extract_dob_and_age(reference_date_str)
         return {
-            "name": name,
+            "name": self._extract_field(
+                _TBL_PATIENT_NAME_RE,
+                _TXT_PATIENT_NAME_RE,
+                rstrip_chars=", ",
+                reject_prefixes=("demographics", "information"),
+            ),
             "dob": dob,
             "age": age,
             "gender": self._extract_gender(self._extract_from_tables(_SEX_RE)),

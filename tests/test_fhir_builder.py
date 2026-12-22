@@ -1,4 +1,5 @@
 """Unit tests for FHIR R4 Bundle and Resource Construction."""
+import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import pytest
@@ -257,27 +258,56 @@ def test_builder_does_not_fabricate_clia_and_handles_none_whitespace_and_control
 
     minimal = {
         "report_title": "   ",
-        "patient": {"name": "Alice\x00\x0cSmith", "gender": "  Female  ", "dob": "   ", "patient_id": "  "},
-        "provider": {"name": "   ", "npi": None},
-        "facility": {"name": "Independent Lab", "clia_id": None, "lab_director": "Dr. Director"},
+        "patient": {"name": "Alice\x00\x0c\ud800\ufffe\uffffSmith", "gender": "  Female  ", "dob": "\x00\ud800", "patient_id": "  "},
+        "provider": {"name": "\x00\ufffe", "npi": None},
+        "facility": {"name": "Independent Lab\ufffe\uffff", "clia_id": None, "lab_director": "Dr. Director"},
         "specimen": {"specimen_id": "  ", "collection_date": None, "volume": "7.5 mL"},
         "summary_result": None,
         "observations": None,
     }
-    bundle = convert_parsed_data_to_fhir(minimal)
+    none_obs_bundle = convert_parsed_data_to_fhir(minimal)
+    assert validate_fhir_bundle(none_obs_bundle)["is_valid"] is True
+    assert not any(e["resource"]["resourceType"] == "Observation" for e in none_obs_bundle["entry"])
+
+    dirty_data = dict(
+        minimal,
+        observations=[
+            {
+                "code": "LOCAL",
+                "test_name": "Dirty\x00Obs\ufffe",
+                "value": "Pos\ud800itive\uffff",
+                "value_type": "string",
+                "reference_range": "Neg\x00ative\ud800",
+                "component": {"gene\x00_name": "BRCA1\ud800\ufffe", "\x00\ud800": "ignored"},
+            }
+        ],
+    )
+    bundle = convert_parsed_data_to_fhir(dirty_data)
     assert validate_fhir_bundle(bundle)["is_valid"] is True
 
     by_type = {e["resource"]["resourceType"]: e["resource"] for e in bundle["entry"]}
     assert "Practitioner" not in by_type
     assert "identifier" not in by_type["Organization"]
+    assert by_type["Patient"]["name"][0]["text"] == "AliceSmith"
+    assert by_type["Organization"]["name"] == "Independent Lab"
     assert by_type["Patient"]["gender"] == "female"
     assert "birthDate" not in by_type["Patient"]
     assert by_type["Specimen"]["collection"]["quantity"]["value"] == 7.5
+    assert by_type["Observation"]["valueString"] == "Positive"
+    assert by_type["Observation"]["referenceRange"][0]["text"] == "Negative"
+    assert by_type["Observation"]["component"] == [{"code": {"text": "Gene Name"}, "valueString": "BRCA1"}]
     assert "CLIA ID: N/A" in by_type["DiagnosticReport"]["conclusion"]
     assert "CLIA ID: None" not in by_type["DiagnosticReport"]["conclusion"]
 
-    # Every text.div must be valid XML 1.0 even when raw input had control chars
+    # Entire bundle (narratives + structured fields) must serialize cleanly as UTF-8 with no illegal chars
+    raw_json = json.dumps(bundle, ensure_ascii=False)
+    raw_json.encode("utf-8")
+    for bad_ch in ("\x00", "\x0c", "\ud800", "\ufffe", "\uffff"):
+        assert bad_ch not in raw_json
+
+    # Every text.div must be valid XML 1.0 even when raw input had control chars, surrogates, or noncharacters
     for entry in bundle["entry"]:
         div = entry["resource"].get("text", {}).get("div")
         if div:
+            assert "\ud800" not in div and "\ufffe" not in div and "\uffff" not in div
             ET.fromstring(div)

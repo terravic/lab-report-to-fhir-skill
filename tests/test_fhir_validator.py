@@ -1,6 +1,7 @@
 """Unit tests for FHIR R4 validator."""
 import copy
-from src.fhir_validator import validate_fhir_bundle
+import sys
+from src.fhir_validator import FHIRValidator, validate_fhir_bundle
 
 
 def _make_valid_transaction_bundle():
@@ -235,3 +236,83 @@ def test_validator_rejects_nonfinite_floats_empty_objects_and_invalid_timestamp(
     res_ts = validate_fhir_bundle(b_ts)
     assert res_ts["is_valid"] is False
     assert any("timestamp" in e for e in res_ts["errors"])
+
+
+def test_validator_rejects_empty_strings_and_nonfinite_floats_inside_arrays():
+    bundle = _make_valid_transaction_bundle()
+    bundle["entry"][0]["resource"]["name"][0]["given"] = ["John", "   "]
+    bundle["entry"][-2]["resource"]["note"] = [1.5, float("inf")]
+    res = validate_fhir_bundle(bundle)
+    assert res["is_valid"] is False
+    assert any("Patient(patient-1).name[0].given[1]" in e and "ele-1" in e for e in res["errors"])
+    assert any("Observation(obs-1).note[1]" in e and "finite" in e for e in res["errors"])
+
+
+def test_validator_handles_deeply_nested_json_without_recursion_error():
+    bundle = _make_valid_transaction_bundle()
+    depth = sys.getrecursionlimit() + 200
+    nested: object = {"leaf": ""}
+    for _ in range(depth):
+        nested = [nested]
+    bundle["entry"][0]["resource"]["extension"] = nested
+    res = validate_fhir_bundle(bundle)
+    assert res["is_valid"] is False
+    assert any("ele-1" in e and ".leaf" in e for e in res["errors"])
+
+
+def test_validator_detects_circular_references_and_deduplicates_shared_dags():
+    # Direct self-cycle must fail validation without hanging
+    b_cycle = _make_valid_transaction_bundle()
+    cyc: list = []
+    cyc.append(cyc)
+    b_cycle["entry"][0]["resource"]["extension"] = cyc
+    res_cycle = validate_fhir_bundle(b_cycle)
+    assert res_cycle["is_valid"] is False
+    assert any("circular reference" in e for e in res_cycle["errors"])
+
+    # Branching cycle must also terminate cleanly with circular reference errors
+    b_branch = _make_valid_transaction_bundle()
+    branch: list = []
+    branch.extend([branch, branch])
+    b_branch["entry"][0]["resource"]["extension"] = branch
+    res_branch = validate_fhir_bundle(b_branch)
+    assert res_branch["is_valid"] is False
+    assert any("circular reference" in e for e in res_branch["errors"])
+
+    # Deep diamond DAG (2^60 paths) must complete in linear time and pass validation
+    b_dag = _make_valid_transaction_bundle()
+    dag: object = {"ok": "val"}
+    for _ in range(60):
+        dag = [dag, dag]
+    b_dag["entry"][0]["resource"]["extension"] = dag
+    res_dag = validate_fhir_bundle(b_dag)
+    assert res_dag["is_valid"] is True
+
+    # Deep long-key chain plus wide sibling array must not allocate quadratic/amplified paths
+    b_wide = _make_valid_transaction_bundle()
+    wide: object = [{"a": 1} for _ in range(2000)]
+    long_key = "k" * 500
+    for _ in range(200):
+        wide = {long_key: wide}
+    b_wide["entry"][0]["resource"]["extension"] = wide
+    res_wide = validate_fhir_bundle(b_wide)
+    assert res_wide["is_valid"] is True
+
+
+def test_validator_caps_ele1_errors_and_bounds_error_path_length():
+    # Deep long-key chain wrapping a wide array of invalid leaves ("" and {})
+    b_invalid = _make_valid_transaction_bundle()
+    leaves: list = ["" if i % 2 == 0 else {} for i in range(5000)]
+    node: object = leaves
+    long_key = "k" * 1000
+    for _ in range(400):
+        node = {long_key: node}
+    b_invalid["entry"][0]["resource"]["extension"] = node
+
+    res = validate_fhir_bundle(b_invalid)
+    assert res["is_valid"] is False
+    # Capped at MAX_ELE1_ERRORS + 1 truncation notice
+    assert len(res["errors"]) == FHIRValidator.MAX_ELE1_ERRORS + 1
+    assert "exceeded maximum ele-1 error limit" in res["errors"][-1]
+    assert all(len(e) <= FHIRValidator.MAX_ERROR_PATH_LEN + 128 for e in res["errors"])
+    assert any("..." in e and "[0]" in e for e in res["errors"][:-1])
